@@ -107,6 +107,8 @@ export class WorkLocationMappingComponent
   // Arrays
   filteredRoles: any = '';
   userNamesList: any = [];
+  // Users with isClinicianSpecialist, hidden from this page.
+  private clinicalSpecialistIDs = new Set<any>();
   unmappedUserNamesList: any = [];
   services_array: any = [];
   states_array: any = [];
@@ -1329,6 +1331,7 @@ export class WorkLocationMappingComponent
             }
             // Load facility names for groups that have facilityIDs
             this.loadFacilityNamesForGroups();
+            this.hideClinicalSpecialists();
             this.updateUnmappedUsersList();
           }
         },
@@ -1532,7 +1535,17 @@ export class WorkLocationMappingComponent
               'All User names under this provider Success Handeler',
               response,
             );
-            this.userNamesList = response.data;
+            // Clinical specialists are mapped on their own page.
+            const users: any[] = response.data || [];
+            this.clinicalSpecialistIDs = new Set(
+              users
+                .filter((user: any) => user.isClinicianSpecialist === true)
+                .map((user: any) => user.userID),
+            );
+            this.userNamesList = users.filter(
+              (user: any) => user.isClinicianSpecialist !== true,
+            );
+            this.hideClinicalSpecialists();
             this.states_array = [];
             this.districts_array = [];
             this.workLocationsList = [];
@@ -1546,6 +1559,24 @@ export class WorkLocationMappingComponent
           this.alertService.alert('Failed to load users', 'error');
         },
       );
+  }
+
+  /**
+   * Clinical specialists have their own page (Clinical Specialist Work
+   * Location Mapping), so their mappings are left out of this list.
+   */
+  private hideClinicalSpecialists() {
+    const isSpecialist = (group: GroupedWorkLocation) =>
+      this.clinicalSpecialistIDs.has(group.userID) ||
+      group.originalRows.some((row: any) => row.isClinicianSpecialist === true);
+    this.groupedWorkLocationsList = (
+      this.groupedWorkLocationsList || []
+    ).filter((group) => !isSpecialist(group));
+    this.ashaSupervisorGroupedList = (
+      this.ashaSupervisorGroupedList || []
+    ).filter((group) => !isSpecialist(group));
+    this.filteredmappedWorkLocationsList.data = this.groupedWorkLocationsList;
+    this.filteredAshaSupervisorList.data = this.ashaSupervisorGroupedList;
   }
 
   updateRealNamesInGroupedList() {

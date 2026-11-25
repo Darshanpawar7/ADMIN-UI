@@ -41,6 +41,7 @@ import { SessionStorageService } from 'Common-UI/src/registrar/services/session-
 
 const FakeEmployeeMasterNewServices = {
   getAllUsers: (_serviceProviderID?: any) => of({ data: [] }),
+  createNewUser: (_request?: any) => of({ statusCode: 200, data: {} }),
 };
 
 const FakeDataService = {
@@ -112,5 +113,59 @@ describe('EmployeeMasterNewComponent', () => {
 
   it('should be created', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe('Clinical Specialist checkbox', () => {
+    it('picks External User when ticked', () => {
+      component.userType = false;
+      component.isClinicalSpecialist = true;
+      component.onClinicalSpecialistChange();
+      expect(component.userType).toBeTrue();
+      expect(component.manipulateEMpIDAndDOJ).toBeTrue();
+    });
+
+    it('is unticked when Internal User is picked', () => {
+      component.isClinicalSpecialist = true;
+      component.changeUserType(false);
+      expect(component.isClinicalSpecialist).toBeFalse();
+    });
+
+    it('sends the specialist fields and flag through createNewUser', () => {
+      const create = spyOn(
+        FakeEmployeeMasterNewServices,
+        'createNewUser',
+      ).and.callThrough();
+      spyOn(component, 'getAllUserDetails');
+      component.objs.data = [
+        {
+          firstname: 'Asha',
+          isExternal: true,
+          isClinicianSpecialist: true,
+          whatsAppNo: '9876543210',
+          specialistType: 'CHEST_PHYSICIAN',
+          registrationNo: 'NMC-CG-12345',
+          placeOfWork: null,
+          specialisation: 'Pulmonology',
+        },
+        { firstname: 'Ravi', isExternal: false },
+      ];
+      component.createUser();
+      const [specialist, employee] = create.calls.mostRecent().args[0];
+      expect(specialist).toEqual(
+        jasmine.objectContaining({
+          firstName: 'Asha',
+          isExternal: true,
+          isClinicianSpecialist: true,
+          whatsAppNo: '9876543210',
+          specialistType: 'CHEST_PHYSICIAN',
+          registrationNo: 'NMC-CG-12345',
+          placeOfWork: null,
+          specialisation: 'Pulmonology',
+        }),
+      );
+      expect(employee.isClinicianSpecialist).toBeFalse();
+      expect(employee.whatsAppNo).toBeUndefined();
+      expect('place' in specialist).toBeFalse();
+    });
   });
 });
