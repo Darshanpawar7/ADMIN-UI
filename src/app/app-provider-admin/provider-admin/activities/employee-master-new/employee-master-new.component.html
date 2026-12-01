@@ -613,14 +613,16 @@
                     minlength="10"
                     maxlength="10"
                     #whatsApp="ngModel"
-                    [pattern]="mobileNoPattern"
+                    [pattern]="indianMobilePattern"
+                    inputmode="numeric"
                     required
                   />
                   <mat-hint>
                     <span
                       class="errorText"
                       [hidden]="!whatsApp.hasError('pattern')"
-                      >Required 10 digit valid mobile number</span
+                      >Enter a valid 10 digit Indian mobile number (starts
+                      with 6-9)</span
                     >
                   </mat-hint>
                 </mat-form-field>

@@ -209,6 +209,8 @@ export class EmployeeMasterNewComponent implements OnInit {
   passwordPattern =
     /^(?=.*[0-9])(?=.*[A-Z])(?=.*[!@#$%^&*])[a-zA-Z0-9!@#$%^&*]{8,12}$/;
   mobileNoPattern = /^[1-9][0-9]{9}/;
+  // Indian mobile numbers: 10 digits, starting with 6, 7, 8 or 9.
+  indianMobilePattern = /^[6-9][0-9]{9}$/;
   healthIDPattern = /^[a-zA-Z][a-zA-Z0-9.]+$/;
 
   @ViewChild('userCreationForm')

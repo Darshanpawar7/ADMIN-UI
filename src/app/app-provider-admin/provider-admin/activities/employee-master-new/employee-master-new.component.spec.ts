@@ -168,4 +168,14 @@ describe('EmployeeMasterNewComponent', () => {
       expect('place' in specialist).toBeFalse();
     });
   });
+
+  it('accepts only Indian mobile numbers for WhatsApp', () => {
+    const pattern = component.indianMobilePattern;
+    expect(pattern.test('9876543210')).toBeTrue();
+    expect(pattern.test('6000000000')).toBeTrue();
+    expect(pattern.test('5876543210')).toBeFalse();
+    expect(pattern.test('987654321')).toBeFalse();
+    expect(pattern.test('98765432101')).toBeFalse();
+    expect(pattern.test('98765 4321')).toBeFalse();
+  });
 });
