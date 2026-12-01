@@ -308,7 +308,7 @@ export class loginContentClassComponent implements OnInit, OnDestroy {
                 this.userID,
                 this.encryptPassword,
                 doLogOut,
-                this.enableCaptcha ? this.captchaToken : undefined,
+                this.captchaToken,
               )
               .subscribe(
                 (response: any) => {
