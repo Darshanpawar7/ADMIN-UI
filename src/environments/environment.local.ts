@@ -171,6 +171,10 @@ export const environment = {
   nikshayFacilities_url: `${adminBaseUrl}nikshay/location/facilities`,
   nikshayVillages_url: `${adminBaseUrl}nikshay/location/villages`,
   nikshayUserMapping_url: `${adminBaseUrl}nikshay/location/userMapping`,
+  // Stop TB teams (MMU vans), AMM-2496
+  stopTBTeams_url: `${adminBaseUrl}stoptb/team/vans`,
+  stopTBUserTeam_url: `${adminBaseUrl}stoptb/team/user`,
+  stopTBTeamMembers_url: `${adminBaseUrl}stoptb/team/members`,
   update_facilities_Url: `${adminBaseUrl}editFacility`,
   delete_facilities_Url: `${adminBaseUrl}deleteFacility`,
   get_FacilityLevels_Url: `${adminBaseUrl}getFacilityLevels`,
@@ -520,6 +524,16 @@ export const environment = {
 
   // Customization APIs
   getAllRegistrationData: `${commonBaseURL}customization/fetchAllData`,
+  getConsentConfigMasters: `${commonBaseURL}customization/consent/masters`,
+  fetchConsentConfigByProject: `${commonBaseURL}customization/consent/fetchConfigByProject`,
+  fetchAllConsentConfigs: `${commonBaseURL}customization/consent/fetchAllConfigs`,
+  saveConsentConfig: `${commonBaseURL}customization/consent/saveConfig`,
+  updateConsentConfig: `${commonBaseURL}customization/consent/updateConfig`,
+  fetchConsentNotices: `${commonBaseURL}customization/consent/notices/fetchByProject`,
+  saveConsentNoticeDraft: `${commonBaseURL}customization/consent/notices/saveDraft`,
+  publishConsentNotice: `${commonBaseURL}customization/consent/notices/publish`,
+  validateLegacyConsents: `${commonBaseURL}consent/v1/legacy/validate`,
+  importLegacyConsents: `${commonBaseURL}consent/v1/legacy/import`,
   getBenIdForhealthID: `${fhirBaseUrl}healthID/getBenIdForhealthID`,
 
   //ABDM Facility

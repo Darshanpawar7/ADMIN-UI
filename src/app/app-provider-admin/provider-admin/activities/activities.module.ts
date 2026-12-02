@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ScrollingModule } from '@angular/cdk/scrolling';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ProviderAdminRoleService } from './services/state-serviceline-role.service';
 import { MaterialModule } from 'src/app/core/material.module';
@@ -25,6 +26,7 @@ import { RoleMasterComponent } from './role-master/provider-admin-role-master.co
 import { ServicelineCdssMappingComponent } from './serviceline-cdss-mapping/servicelineCdssMapping.component';
 import { SpecialistMappingComponent } from './specialist-mapping/specialist-mapping.component';
 import { WorkLocationMappingComponent } from './work-location-mapping/work-location-mapping.component';
+import { FastBulkSelectDirective } from './work-location-mapping/fast-bulk-select.directive';
 import { UserFacilityMappingComponent } from './work-location-mapping/user-facility-mapping/user-facility-mapping.component';
 import { VillageMasterService } from 'src/app/core/services/adminServices/AdminVillage/village-master-service.service';
 import { CommonServices } from 'src/app/core/services/inventory-services/commonServices';
@@ -98,6 +100,9 @@ import { ProjectServicelineMappingService } from './services/project-serviceline
 import { ProjectMasterComponent } from './project-master/project-master.component';
 import { ProjectServicelineMappingComponent } from './project-serviceline-mapping/project-serviceline-mapping.component';
 import { ProjectConfigutationScreenComponent } from './project-configutation-screen/project-configutation-screen.component';
+import { ConsentConfigurationComponent } from './consent-configuration/consent-configuration.component';
+import { ConsentMessageComponent } from './consent-message/consent-message.component';
+import { LegacyConsentUploadComponent } from './legacy-consent-upload/legacy-consent-upload.component';
 import { ProjectConfigurationService } from './services/project-configuration-service';
 import { AddFieldsToProjectComponent } from './add-fields-to-project/add-fields-to-project.component';
 import { AddFieldsService } from './services/add-fields-service';
@@ -133,6 +138,7 @@ import { NikshayBeneficiaryListService } from './services/nikshay-beneficiary-li
     InstituteDirectoryMasterComponent,
     EditInstituteDirectoryComponent,
     WorkLocationMappingComponent,
+    FastBulkSelectDirective,
     FeedbackComplaintNatureMasterComponent,
     EditFeedbackNatureModalComponent,
     NatureOfComplaintCategoryMappingComponent,
@@ -164,6 +170,9 @@ import { NikshayBeneficiaryListService } from './services/nikshay-beneficiary-li
     ProjectMasterComponent,
     ProjectServicelineMappingComponent,
     ProjectConfigutationScreenComponent,
+    ConsentConfigurationComponent,
+    ConsentMessageComponent,
+    LegacyConsentUploadComponent,
     AddFieldsToProjectComponent,
     EmployeeMasterBulkUploadComponent,
     UserFacilityMappingComponent,
@@ -178,6 +187,7 @@ import { NikshayBeneficiaryListService } from './services/nikshay-beneficiary-li
   ],
   imports: [
     CommonModule,
+    ScrollingModule,
     MaterialModule,
     FormsModule,
     ReactiveFormsModule,
@@ -268,6 +278,7 @@ import { NikshayBeneficiaryListService } from './services/nikshay-beneficiary-li
     ProjectMasterComponent,
     ProjectServicelineMappingComponent,
     ProjectConfigutationScreenComponent,
+    ConsentConfigurationComponent,
     AddFieldsToProjectComponent,
     LinkExistingFacilityComponent,
     NikshayDeviceMasterComponent,
