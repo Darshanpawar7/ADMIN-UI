@@ -1,4 +1,7 @@
-<div class="container-fluid">
+<div
+  class="container-fluid"
+  [class.asset-mode-container]="showFormFlag && itemType === 'asset'"
+>
   <div class="row" *ngIf="tableMode">
     <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
       <h4>
@@ -8,7 +11,6 @@
     <form #searchForm="ngForm" autocomplete="off" class="col-12 row">
       <div class="col-3">
         <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
           <mat-label>Serviceline</mat-label>
           <mat-select
             [(ngModel)]="service"
@@ -24,7 +26,6 @@
       </div>
       <div class="col-3">
         <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
           <mat-label>State</mat-label>
           <mat-select [(ngModel)]="state" name="state" required>
             <mat-option
@@ -76,22 +77,22 @@
           >
         </ng-container>
 
-        <!-- Category Code Column -->
+        <!-- Item Type Column -->
         <ng-container matColumnDef="isMedical">
           <mat-header-cell *matHeaderCellDef>Item Type</mat-header-cell>
           <mat-cell *matCellDef="let item">
-            <td *ngIf="item.isMedical">Medical</td>
-            <td *ngIf="!item.isMedical">Non-Medical</td></mat-cell
+            <td *ngIf="item.isMedical">Medicines</td>
+            <td *ngIf="!item.isMedical">Consumables</td></mat-cell
           >
         </ng-container>
 
-        <!-- Category Name Column -->
+        <!-- Item Code Column -->
         <ng-container matColumnDef="itemCode">
           <mat-header-cell *matHeaderCellDef>Item Code</mat-header-cell>
           <mat-cell *matCellDef="let item">{{ item.itemCode }}</mat-cell>
         </ng-container>
 
-        <!-- Category Description Column -->
+        <!-- Item Name Column -->
         <ng-container matColumnDef="itemName">
           <mat-header-cell *matHeaderCellDef>Item Name</mat-header-cell>
           <mat-cell *matCellDef="let item">{{ item.itemName }}</mat-cell>
@@ -176,7 +177,7 @@
             'isEDL',
             'edit',
             'discontinued',
-            'action'
+            'action',
           ]"
         ></mat-header-row>
         <mat-row
@@ -191,7 +192,7 @@
               'isEDL',
               'edit',
               'discontinued',
-              'action'
+              'action',
             ]
           "
         ></mat-row>
@@ -227,7 +228,9 @@
   <div class="row" *ngIf="showFormFlag">
     <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
       <h4>
-        <strong>Item Master</strong>
+        <strong>{{
+          itemType === "asset" ? "Asset Category Master" : "Item Master"
+        }}</strong>
       </h4>
     </div>
     <form
@@ -238,7 +241,6 @@
     >
       <div class="col-3">
         <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
           <mat-label>Serviceline</mat-label>
           <mat-select
             [(ngModel)]="service"
@@ -255,7 +257,6 @@
       </div>
       <div class="col-3">
         <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
           <mat-label>State</mat-label>
           <mat-select
             [(ngModel)]="state"
@@ -284,287 +285,279 @@
         <span class="f-s-n-b">Item Type<em>*</em></span>
         <mat-radio-group [(ngModel)]="itemType" name="itemType" required>
           <mat-radio-button color="primary" class="p-l-10 f-s-12" [value]="true"
-            >Medical</mat-radio-button
+            >Medicines</mat-radio-button
           >
           <mat-radio-button
             color="primary"
             class="p-l-10 f-s-12"
             [value]="false"
-            >Non-Medical</mat-radio-button
+            >Consumables</mat-radio-button
           >
-        </mat-radio-group>
-      </div>
-
-      <div class="col-3">
-        <mat-form-field [style.width]="'100%'" appDotAllow>
-          <mat-label>Item Code</mat-label>
-          <input
-            matInput
-            [(ngModel)]="code"
-            name="code"
-            minlength="1"
-            maxlength="15"
-            (selectionChange)="checkCodeExistance(code)"
-            #itemCode="ngModel"
-            required
-          />
-          <mat-hint *ngIf="itemCode.touched || itemCode.dirty">
-            <span class="errorText" [hidden]="!itemCode.errors"
-              >Item code is required</span
-            >
-            <span class="errorText" *ngIf="itemCodeExist"
-              >Item code is already exists</span
-            >
-          </mat-hint>
-        </mat-form-field>
-      </div>
-      <div class="col-3">
-        <mat-form-field [style.width]="'100%'">
-          <mat-label>Item Name</mat-label>
-          <input
-            matInput
-            appItemNameWithSpecialCharCopyPaste
-            [(ngModel)]="name"
-            name="name"
-            minlength="1"
-            maxlength="100"
-            #itemName="ngModel"
-            required
-          />
-          <mat-hint *ngIf="itemName.touched || itemName.dirty">
-            <span class="errorText" [hidden]="!itemName.errors"
-              >Item Name is required</span
-            >
-          </mat-hint>
-        </mat-form-field>
-      </div>
-
-      <div class="col-3 m-t-25">
-        <mat-form-field>
-          <mat-label>Snomed CT Code</mat-label>
-          <input
-            autocomplete="off"
-            maxlength="100"
-            matInput
-            name="testsnomedCode"
-            [(ngModel)]="testsnomedCode"
-            (keyup.enter)="searchSnomed(testsnomedCode)"
-          />
-        </mat-form-field>
-
-        <span>
-          <mat-icon
-            class="search-btn cursorPointer"
-            matSuffix
-            (click)="searchSnomed(testsnomedCode)"
-            [class.toolbar-icon-disabled]="snomedFlag"
-            >search</mat-icon
-          >
-        </span>
-        <span
-          *ngIf="snomedFlag === true"
-          tabindex="0"
-          (click)="onDeleteClick()"
-          (keydown.enter)="onDeleteClick()"
-          (keydown.space)="onDeleteClick()"
-        >
-          <mat-icon class="cursorPointer">delete</mat-icon>
-        </span>
-      </div>
-      <div class="col-3 m-t-25">
-        <mat-form-field [style.width]="'100%'">
-          <mat-label>Snomed CT Term</mat-label>
-          <input
-            maxlength="100"
-            matInput
-            name="testSnomedName"
-            [(ngModel)]="testSnomedName"
-            disabled
-          />
-        </mat-form-field>
-      </div>
-
-      <div class="col-3 m-t-25">
-        <mat-form-field [style.width]="'100%'" appDrugStrengthWithCopyPaste>
-          <mat-label>Strength</mat-label>
-          <input
-            matInput
-            [(ngModel)]="strength"
-            name="strength"
-            #itemStrength="ngModel"
-            minlength="1"
-            maxlength="10"
-            required
-          />
-          <mat-hint *ngIf="itemStrength.touched || itemStrength.dirty">
-            <span class="errorText" [hidden]="!itemStrength.errors"
-              >Strength is required</span
-            >
-          </mat-hint>
-        </mat-form-field>
-      </div>
-      <div class="col-3 m-t-25">
-        <mat-form-field [style.width]="'100%'">
-          <mat-label>Min Stock (low stock alert)</mat-label>
-          <input
-            matInput
-            type="number"
-            min="0"
-            [(ngModel)]="minStock"
-            name="minStock"
-          />
-        </mat-form-field>
-      </div>
-      <div class="col-3 m-t-25">
-        <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
-          <mat-label>UOM</mat-label>
-          <mat-select [(ngModel)]="uom" name="uom" required>
-            <mat-option *ngFor="let item of measures" [value]="item">
-              {{ item.uOMName }}
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
-      </div>
-      <div class="col-3">
-        <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
-          <mat-label>Item Category</mat-label>
-          <mat-select [(ngModel)]="category" name="category" required>
-            <mat-option *ngFor="let item of categories" [value]="item">
-              {{ item.itemCategoryName }}
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
-      </div>
-      <div class="col-xs-12 col-sm-6 col-md-3 col-lg-3">
-        <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
-          <mat-label>Drug List Type</mat-label>
-          <mat-select [(ngModel)]="drugName" name="drugName" required>
-            <mat-option
-              *ngFor="let item of drugTypeList"
-              [value]="item"
-              (click)="drugTypeChange(item)"
-            >
-              {{ item }}
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
-      </div>
-      <div class="col-xs-12 col-sm-6 col-md-3 col-lg-3">
-        <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
-          <mat-label>Item Form</mat-label>
-          <mat-select [(ngModel)]="dose" name="dose" required>
-            <mat-option *ngFor="let item of dosages" [value]="item">
-              {{ item.itemForm }}
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
-      </div>
-      <div class="col-xs-12 col-sm-6 col-md-3 col-lg-3">
-        <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
-          <mat-label>Pharmacology Category</mat-label>
-          <mat-select [(ngModel)]="pharmacology" name="pharmacology">
-            <mat-option *ngFor="let item of pharmacologies" [value]="item">
-              {{ item.pharmCategoryName }}
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
-      </div>
-      <div class="col-xs-12 col-sm-6 col-md-3 col-lg-3">
-        <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
-          <mat-label>Manufacturer</mat-label>
-          <mat-select [(ngModel)]="manufacturer" name="manufacturer">
-            <mat-option *ngFor="let item of manufacturers" [value]="item">
-              {{ item.manufacturerName }}
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
-      </div>
-      <div class="col-6 m-t-25">
-        <span class="f-s-n-b">Drug Type<em>*</em></span>
-        <mat-radio-group [(ngModel)]="drugType" name="drugType" required>
-          <mat-radio-button color="primary" class="p-l-10 f-s-12" [value]="true"
-            >Scheduled</mat-radio-button
-          >
-          <mat-radio-button
+          <!-- <mat-radio-button
             color="primary"
             class="p-l-10 f-s-12"
-            [value]="false"
-            >Non-Scheduled</mat-radio-button
-          >
+            [value]="'asset'"
+            >Asset</mat-radio-button
+          > -->
         </mat-radio-group>
       </div>
 
-      <div class="clearfix visible-sm"></div>
+      <ng-container *ngIf="itemType !== 'asset'">
+        <div class="col-3">
+          <mat-form-field [style.width]="'100%'" appDotAllow>
+            <mat-label>Item Code</mat-label>
+            <input
+              matInput
+              [(ngModel)]="code"
+              name="code"
+              minlength="1"
+              maxlength="15"
+              (selectionChange)="checkCodeExistance(code)"
+              #itemCode="ngModel"
+              required
+            />
+            <mat-hint *ngIf="itemCode.touched || itemCode.dirty">
+              <span class="errorText" [hidden]="!itemCode.errors"
+                >Item code is required</span
+              >
+              <span class="errorText" *ngIf="itemCodeExist"
+                >Item code is already exists</span
+              >
+            </mat-hint>
+          </mat-form-field>
+        </div>
+        <div class="col-3">
+          <mat-form-field [style.width]="'100%'">
+            <mat-label>Item Name</mat-label>
+            <input
+              matInput
+              appItemNameWithSpecialCharCopyPaste
+              [(ngModel)]="name"
+              name="name"
+              minlength="1"
+              maxlength="100"
+              #itemName="ngModel"
+              required
+            />
+            <mat-hint *ngIf="itemName.touched || itemName.dirty">
+              <span class="errorText" [hidden]="!itemName.errors"
+                >Item Name is required</span
+              >
+            </mat-hint>
+          </mat-form-field>
+        </div>
 
-      <div class="col-3">
-        <mat-form-field [style.width]="'100%'" appVehicleNoCopyPaste>
-          <mat-label>Composition</mat-label>
-          <input
-            matInput
-            [(ngModel)]="composition"
-            name="composition"
-            #itemComposition="ngModel"
-            minlength="2"
-            maxlength="300"
-            required
-          />
-          <mat-hint *ngIf="itemComposition.touched || itemComposition.dirty">
-            <span class="errorText" [hidden]="!itemComposition.errors"
-              >Composition is required</span
+        <div class="col-3 m-t-25">
+          <mat-form-field>
+            <mat-label>Snomed CT Code</mat-label>
+            <input
+              autocomplete="off"
+              maxlength="100"
+              matInput
+              name="testsnomedCode"
+              [(ngModel)]="testsnomedCode"
+              (keyup.enter)="searchSnomed(testsnomedCode)"
+            />
+          </mat-form-field>
+
+          <span>
+            <mat-icon
+              class="search-btn cursorPointer"
+              matSuffix
+              (click)="searchSnomed(testsnomedCode)"
+              [class.toolbar-icon-disabled]="snomedFlag"
+              >search</mat-icon
             >
-          </mat-hint>
-        </mat-form-field>
-      </div>
-      <div class="col-3">
-        <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
-          <mat-label>Route Of Admin</mat-label>
-          <mat-select [(ngModel)]="route" name="route" required>
-            <mat-option *ngFor="let item of routes" [value]="item">
-              {{ item.routeName }}
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
-      </div>
-      <div class="col-3">
-        <mat-form-field
-          [style.width]="'100%'"
-          appVehicleNoSpecialCharWithCopyPaste
-        >
-          <mat-label>Item Description</mat-label>
-          <input
-            matInput
-            [(ngModel)]="description"
-            name="description"
-            minlength="2"
-            maxlength="100"
-          />
-        </mat-form-field>
-      </div>
-      <div class="col-3" style="text-align: center">
-        <button
-          mat-mini-fab
-          class="xs-pull-right sm-pull-right md-pull-left lg-pull-left mat_icon_white"
-          *ngIf="itemCreationForm.valid && !itemCodeExist"
-          color="primary"
-          (click)="addMultipleItemArray(itemCreationForm.value)"
-        >
-          <mat-icon
-            matSuffix
-            class="mat-icon material-icons"
-            role="img"
-            aria-hidden="true"
-            style="cursor: pointer"
-            >add</mat-icon
+          </span>
+          <span
+            *ngIf="snomedFlag === true"
+            tabindex="0"
+            (click)="onDeleteClick()"
+            (keydown.enter)="onDeleteClick()"
+            (keydown.space)="onDeleteClick()"
           >
-        </button>
-      </div>
+            <mat-icon class="cursorPointer">delete</mat-icon>
+          </span>
+        </div>
+        <div class="col-3 m-t-25">
+          <mat-form-field [style.width]="'100%'">
+            <mat-label>Snomed CT Term</mat-label>
+            <input
+              maxlength="100"
+              matInput
+              name="testSnomedName"
+              [(ngModel)]="testSnomedName"
+              disabled
+            />
+          </mat-form-field>
+        </div>
+
+        <div class="col-3 m-t-25">
+          <mat-form-field [style.width]="'100%'" appDrugStrengthWithCopyPaste>
+            <mat-label>Strength</mat-label>
+            <input
+              matInput
+              [(ngModel)]="strength"
+              name="strength"
+              #itemStrength="ngModel"
+              minlength="1"
+              maxlength="10"
+              required
+            />
+            <mat-hint *ngIf="itemStrength.touched || itemStrength.dirty">
+              <span class="errorText" [hidden]="!itemStrength.errors"
+                >Strength is required</span
+              >
+            </mat-hint>
+          </mat-form-field>
+        </div>
+        <div class="col-3 m-t-25">
+          <mat-form-field [style.width]="'100%'" class="hide_underline">
+            <mat-label>UOM</mat-label>
+            <mat-select [(ngModel)]="uom" name="uom" required>
+              <mat-option *ngFor="let item of measures" [value]="item">
+                {{ item.uOMName }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="col-3">
+          <mat-form-field [style.width]="'100%'" class="hide_underline">
+            <mat-label>Item Category</mat-label>
+            <mat-select [(ngModel)]="category" name="category" required>
+              <mat-option *ngFor="let item of categories" [value]="item">
+                {{ item.itemCategoryName }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="col-xs-12 col-sm-6 col-md-3 col-lg-3">
+          <mat-form-field [style.width]="'100%'" class="hide_underline">
+            <mat-label>Drug List Type</mat-label>
+            <mat-select [(ngModel)]="drugName" name="drugName" required>
+              <mat-option
+                *ngFor="let item of drugTypeList"
+                [value]="item"
+                (click)="drugTypeChange(item)"
+              >
+                {{ item }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="col-xs-12 col-sm-6 col-md-3 col-lg-3">
+          <mat-form-field [style.width]="'100%'" class="hide_underline">
+            <mat-label>Item Form</mat-label>
+            <mat-select [(ngModel)]="dose" name="dose" required>
+              <mat-option *ngFor="let item of dosages" [value]="item">
+                {{ item.itemForm }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="col-xs-12 col-sm-6 col-md-3 col-lg-3">
+          <mat-form-field [style.width]="'100%'" class="hide_underline">
+            <mat-label>Pharmacology Category</mat-label>
+            <mat-select [(ngModel)]="pharmacology" name="pharmacology">
+              <mat-option *ngFor="let item of pharmacologies" [value]="item">
+                {{ item.pharmCategoryName }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="col-xs-12 col-sm-6 col-md-3 col-lg-3">
+          <mat-form-field [style.width]="'100%'" class="hide_underline">
+            <mat-label>Manufacturer</mat-label>
+            <mat-select [(ngModel)]="manufacturer" name="manufacturer">
+              <mat-option *ngFor="let item of manufacturers" [value]="item">
+                {{ item.manufacturerName }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="col-6 m-t-25">
+          <span class="f-s-n-b">Drug Type<em>*</em></span>
+          <mat-radio-group [(ngModel)]="drugType" name="drugType" required>
+            <mat-radio-button
+              color="primary"
+              class="p-l-10 f-s-12"
+              [value]="true"
+              >Scheduled</mat-radio-button
+            >
+            <mat-radio-button
+              color="primary"
+              class="p-l-10 f-s-12"
+              [value]="false"
+              >Non-Scheduled</mat-radio-button
+            >
+          </mat-radio-group>
+        </div>
+
+        <div class="clearfix visible-sm"></div>
+
+        <div class="col-3">
+          <mat-form-field [style.width]="'100%'" appVehicleNoCopyPaste>
+            <mat-label>Composition</mat-label>
+            <input
+              matInput
+              [(ngModel)]="composition"
+              name="composition"
+              #itemComposition="ngModel"
+              minlength="2"
+              maxlength="300"
+              required
+            />
+            <mat-hint *ngIf="itemComposition.touched || itemComposition.dirty">
+              <span class="errorText" [hidden]="!itemComposition.errors"
+                >Composition is required</span
+              >
+            </mat-hint>
+          </mat-form-field>
+        </div>
+        <div class="col-3">
+          <mat-form-field [style.width]="'100%'" class="hide_underline">
+            <mat-label>Route Of Admin</mat-label>
+            <mat-select [(ngModel)]="route" name="route" required>
+              <mat-option *ngFor="let item of routes" [value]="item">
+                {{ item.routeName }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="col-3">
+          <mat-form-field
+            [style.width]="'100%'"
+            appVehicleNoSpecialCharWithCopyPaste
+          >
+            <mat-label>Item Description</mat-label>
+            <input
+              matInput
+              [(ngModel)]="description"
+              name="description"
+              minlength="2"
+              maxlength="100"
+            />
+          </mat-form-field>
+        </div>
+        <div class="col-3" style="text-align: center">
+          <button
+            mat-mini-fab
+            class="xs-pull-right sm-pull-right md-pull-left lg-pull-left mat_icon_white"
+            *ngIf="itemCreationForm.valid && !itemCodeExist"
+            color="primary"
+            (click)="addMultipleItemArray(itemCreationForm.value)"
+          >
+            <mat-icon
+              matSuffix
+              class="mat-icon material-icons"
+              role="img"
+              aria-hidden="true"
+              style="cursor: pointer"
+              >add</mat-icon
+            >
+          </button>
+        </div>
+      </ng-container>
     </form>
 
     <div
@@ -593,7 +586,7 @@
           <ng-container matColumnDef="isMedical">
             <mat-header-cell *matHeaderCellDef>Item Type</mat-header-cell>
             <mat-cell *matCellDef="let item; let i = index">{{
-              item.isMedical ? "Medical" : "Non-Medical"
+              item.isMedical ? "Medicines" : "Consumables"
             }}</mat-cell>
           </ng-container>
 
@@ -649,7 +642,7 @@
               'sctCode',
               'sctTerm',
               'itemDesc',
-              'action'
+              'action',
             ]"
           ></mat-header-row>
           <mat-row
@@ -663,7 +656,7 @@
                 'sctCode',
                 'sctTerm',
                 'itemDesc',
-                'action'
+                'action',
               ]
             "
           ></mat-row>
@@ -693,6 +686,7 @@
         mat-raised-button
         color="accent"
         class="pull-right mat_green"
+        *ngIf="itemType !== 'asset'"
         [disabled]="itemArrayObj.data.length === 0"
         (click)="saveItem(); resetItemCreationForm()"
       >
@@ -702,6 +696,7 @@
         mat-raised-button
         color="primary"
         class="pull-right m-r-5 mat_blue"
+        *ngIf="itemType !== 'asset'"
         (click)="resetItemCreationForm()"
       >
         Clear
@@ -717,7 +712,6 @@
     <form #editItemCreationForm="ngForm" autocomplete="off" class="col-12 row">
       <div class="col-3">
         <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
           <mat-label>Serviceline</mat-label>
           <mat-select
             required
@@ -734,7 +728,6 @@
       </div>
       <div class="col-3">
         <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
           <mat-label>State</mat-label>
           <mat-select
             required
@@ -754,10 +747,10 @@
         <span class="f-s-n-b">Item Type</span>
         <mat-radio-group [(ngModel)]="edit_ItemType" name="itemType">
           <mat-radio-button color="primary" class="p-l-10" [value]="true"
-            >Medical</mat-radio-button
+            >Medicines</mat-radio-button
           >
           <mat-radio-button color="primary" class="p-l-10" [value]="false"
-            >Non-Medical</mat-radio-button
+            >Consumables</mat-radio-button
           >
         </mat-radio-group>
       </div>
@@ -786,6 +779,7 @@
             minlength="1"
             maxlength="100"
             #itemName="ngModel"
+            disabled="true"
             required
           />
         </mat-form-field>
@@ -844,6 +838,7 @@
             matInput
             [(ngModel)]="edit_Strength"
             name="strength"
+            disabled="true"
             #itemStrength="ngModel"
             minlength="1"
             maxlength="10"
@@ -852,24 +847,12 @@
         </mat-form-field>
       </div>
       <div class="col-3">
-        <mat-form-field [style.width]="'100%'">
-          <mat-label>Min Stock (low stock alert)</mat-label>
-          <input
-            matInput
-            type="number"
-            min="0"
-            [(ngModel)]="edit_MinStock"
-            name="minStock"
-          />
-        </mat-form-field>
-      </div>
-      <div class="col-3">
         <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
           <mat-label>UOM</mat-label>
           <mat-select
             [(ngModel)]="edit_Uom"
             name="uom"
+            disabled="true"
             required
           >
             <mat-option *ngFor="let item of edit_measures" [value]="item.uOMID">
@@ -880,7 +863,6 @@
       </div>
       <div class="col-3">
         <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
           <mat-label>Item Category</mat-label>
           <mat-select [(ngModel)]="edit_Category" name="category" required>
             <mat-option
@@ -894,7 +876,6 @@
       </div>
       <div class="col-xs-12 col-sm-6 col-md-3 col-lg-3">
         <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
           <mat-label>Drug List Type</mat-label>
           <mat-select [(ngModel)]="editDrug" disabled="true" name="drugName">
             <mat-option
@@ -909,11 +890,11 @@
       </div>
       <div class="col-xs-12 col-sm-6 col-md-3 col-lg-3">
         <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
           <mat-label>Item Form</mat-label>
           <mat-select
             [(ngModel)]="edit_Dose"
             name="dose"
+            disabled="true"
             required
           >
             <mat-option
@@ -940,7 +921,6 @@
       </div>
       <div class="col-xs-12 col-sm-6 col-md-3 col-lg-3">
         <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
           <mat-label>Manufacturer</mat-label>
           <mat-select [(ngModel)]="edit_Manufacturer" name="manufacturer">
             <mat-option
@@ -987,7 +967,6 @@
       </div>
       <div class="col-3">
         <mat-form-field [style.width]="'100%'" class="hide_underline">
-          <!-- <input matInput style="display: none" /> -->
           <mat-label>Route Of Admin</mat-label>
           <mat-select
             [(ngModel)]="edit_Route"
@@ -1030,7 +1009,6 @@
         mat-raised-button
         color="accent"
         class="pull-right mat_green"
-        [disabled]="editItemCreationForm.invalid"
         (click)="updateItem(editItemCreationForm.value)"
       >
         Update

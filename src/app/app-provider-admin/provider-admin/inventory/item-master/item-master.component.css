@@ -11,3 +11,17 @@
 }
 
 .toolbar-icon-disabled {pointer-events: none;}
+
+/* Container used while the Asset item type is selected (asset UI lives in app-asset-list) */
+.asset-mode-container {
+  box-sizing: border-box;
+  max-height: calc(100vh - 150px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0 16px 76px;
+}
+
+.asset-mode-container > .row {
+  margin-right: 0;
+  margin-left: 0;
+}

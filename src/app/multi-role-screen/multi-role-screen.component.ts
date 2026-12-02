@@ -56,8 +56,38 @@ export class MultiRoleScreenComponent implements OnInit {
     location.onPopState((e: any) => {
       window.history.forward();
     });
-    this.role = this.sessionstorage.getItem('role');
-    this.id = this.sessionstorage.getItem('uid');
+    const login = this._loginService.getLoginData();
+    const userID = login?.userID;
+    const privileges = login?.previlegeObj;
+    const storedRole = this.sessionstorage.getItem('role');
+    const loginRole = login?.Previlege?.find(
+      (privilege: any) => privilege?.Role?.toLowerCase() === 'provideradmin',
+    )
+      ? 'PROVIDERADMIN'
+      : login?.userName?.toLowerCase().replace(/\s/g, '') === 'superadmin'
+        ? 'SUPERADMIN'
+        : null;
+
+    this.role = storedRole || loginRole;
+    this.id = this.sessionstorage.getItem('uid') || userID;
+    if (userID && !this.sessionstorage.getItem('uid')) {
+      this.sessionstorage.setItem('uid', userID);
+    }
+    if (privileges && !this.sessionstorage.getItem('userPriveliges')) {
+      this.sessionstorage.setItem('userPriveliges', JSON.stringify(privileges));
+    }
+    if (
+      privileges?.length &&
+      !this.sessionstorage.getItem('service_providerID')
+    ) {
+      this.sessionstorage.setItem(
+        'service_providerID',
+        privileges[0].providerServiceMapID,
+      );
+    }
+    if (this.role && !storedRole) {
+      this.sessionstorage.setItem('role', this.role);
+    }
     console.log(this.role, 'ROLE NAME AS OF NOW');
   }
 
@@ -72,9 +102,19 @@ export class MultiRoleScreenComponent implements OnInit {
 
   ngOnInit() {
     this.language_change = 'english';
-    console.log('userdata', this.sessionstorage.getItem('Userdata'));
-    this.data = this.sessionstorage.getItem('Userdata');
-    this.data = JSON.parse(this.data);
+    const storedUserData = this.sessionstorage.getItem('Userdata');
+    console.log('userdata', storedUserData);
+    this.data = storedUserData || this._loginService.getLoginData() || {};
+    if (typeof storedUserData === 'string') {
+      try {
+        this.data = JSON.parse(storedUserData);
+      } catch {
+        this.data = { userName: storedUserData };
+      }
+    }
+    if (!this.data || typeof this.data !== 'object') {
+      this.data = { userName: this.data };
+    }
     // this.router.navigate(['/MultiRoleScreenComponent']);
     this.getLanguageObject(this.language_change);
     this.getLicense();
@@ -121,15 +161,8 @@ export class MultiRoleScreenComponent implements OnInit {
           console.log(
             'successfully logged out from CRM and session ended both sides',
           );
-          sessionStorage.removeItem('authToken');
-          this.sessionstorage.removeItem('Userdata');
-          this.sessionstorage.removeItem('role');
-          sessionStorage.removeItem('uname');
-          sessionStorage.removeItem('uid');
-          this.sessionstorage.removeItem('userPriveliges');
-          this.sessionstorage.removeItem('providerServiceMapID_104');
-          this.sessionstorage.removeItem('service_providerID');
-          this.router.navigate(['']);
+          this.sessionstorage.clear();
+          this.router.navigate(['/login'], { replaceUrl: true });
         }
       },
       (err) => {

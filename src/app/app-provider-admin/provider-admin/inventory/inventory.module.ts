@@ -28,6 +28,7 @@ import { CreateStoreMappingComponent } from './store-mapping/create-store-mappin
 import { MasterTypeCreationComponent } from './facility-hierarchy/master-type-creation/master-type-creation.component';
 import { FacilityCreationComponent } from './facility-hierarchy/facility-creation/facility-creation.component';
 import { ItemToFacilityMappingComponent } from './item-to-facility-mapping/item-to-facility-mapping.component';
+import { AssetListComponent } from './Asset_Master/asset-list/asset-list.component';
 
 @NgModule({
   declarations: [
@@ -52,6 +53,7 @@ import { ItemToFacilityMappingComponent } from './item-to-facility-mapping/item-
     MasterTypeCreationComponent,
     FacilityCreationComponent,
     ItemToFacilityMappingComponent,
+    AssetListComponent,
   ],
   imports: [
     CommonModule,
@@ -84,6 +86,7 @@ import { ItemToFacilityMappingComponent } from './item-to-facility-mapping/item-
     MasterTypeCreationComponent,
     FacilityCreationComponent,
     ItemToFacilityMappingComponent,
+    AssetListComponent,
   ],
 })
 export class InventoryModule {}

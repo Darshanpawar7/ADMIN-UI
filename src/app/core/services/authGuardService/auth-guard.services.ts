@@ -42,6 +42,7 @@ export class AuthGuard implements CanActivate {
     if (authkey) {
       return true;
     } else {
+      this.router.navigate(['/login'], { replaceUrl: true });
       return false;
     }
   }

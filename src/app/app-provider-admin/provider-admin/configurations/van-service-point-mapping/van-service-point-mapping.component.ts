@@ -40,7 +40,7 @@ export class VanServicePointMappingComponent implements OnInit, AfterViewInit {
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
-    // @ViewChild(MatSort) sort!: MatSort;
+  // @ViewChild(MatSort) sort!: MatSort;
   setDataSourceAttributes() {
     this.filteredsearchResultArray.paginator = this.paginator;
   }
@@ -133,7 +133,10 @@ export class VanServicePointMappingComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewChecked() {
-    if (this.paginator && this.filteredsearchResultArray.paginator !== this.paginator) {
+    if (
+      this.paginator &&
+      this.filteredsearchResultArray.paginator !== this.paginator
+    ) {
       this.filteredsearchResultArray.paginator = this.paginator;
     }
   }
@@ -151,7 +154,12 @@ export class VanServicePointMappingComponent implements OnInit, AfterViewInit {
   getServicesSuccessHandeler(response: any) {
     this.services = response.data.filter(function (item: any) {
       console.log('item', item);
-      if (item.serviceID === 2 || item.serviceID === 4 || item.serviceID === 9)
+      if (
+        item.serviceID === 2 ||
+        item.serviceID === 4 ||
+        item.serviceID === 9 ||
+        item.serviceID === 12
+      )
         return item;
     });
   }
@@ -401,25 +409,25 @@ export class VanServicePointMappingComponent implements OnInit, AfterViewInit {
   }
 
   getCheckedData(VSession: string, row: any) {
-  const mappingsArray = this.MappingForm.controls['mappings'].value;
+    const mappingsArray = this.MappingForm.controls['mappings'].value;
 
-  // find the mapping by unique servicePointID
-  const mapping = mappingsArray.find(
-    (m: any) => m.servicePointID === row.servicePointID
-  );
+    // find the mapping by unique servicePointID
+    const mapping = mappingsArray.find(
+      (m: any) => m.servicePointID === row.servicePointID,
+    );
 
-  if (!mapping) return false;
+    if (!mapping) return false;
 
-  if (VSession === 'vanSession1') {
-    return mapping.vanSession1;
-  } else if (VSession === 'vanSession2') {
-    return mapping.vanSession2;
-  } else if (VSession === 'vanSession3') {
-    return mapping.vanSession3;
+    if (VSession === 'vanSession1') {
+      return mapping.vanSession1;
+    } else if (VSession === 'vanSession2') {
+      return mapping.vanSession2;
+    } else if (VSession === 'vanSession3') {
+      return mapping.vanSession3;
+    }
+
+    return false;
   }
-
-  return false;
-}
   servicePointIDList: any = [];
   createItem(obj: any): FormGroup {
     console.log('objCreateItem', obj);
@@ -447,7 +455,7 @@ export class VanServicePointMappingComponent implements OnInit, AfterViewInit {
       vanSession3: vanSession === 3,
     });
   }
-  
+
   vanID: any;
   selectedVan(van: any) {
     (this.vanID = van.vanID),
@@ -456,54 +464,52 @@ export class VanServicePointMappingComponent implements OnInit, AfterViewInit {
   }
 
   checkboxChange(event: any, checkboxName: string, row: any) {
-  const mappingsArray = <FormArray>this.MappingForm.get('mappings');
+    const mappingsArray = <FormArray>this.MappingForm.get('mappings');
 
-  // find index by unique ID
-  const index = mappingsArray.controls.findIndex(
-    (ctrl: any) => ctrl.value.servicePointID === row.servicePointID
-  );
+    // find index by unique ID
+    const index = mappingsArray.controls.findIndex(
+      (ctrl: any) => ctrl.value.servicePointID === row.servicePointID,
+    );
 
-  if (index === -1) return;
+    if (index === -1) return;
 
-  const mappingGroup = <FormGroup>mappingsArray.controls[index];
+    const mappingGroup = <FormGroup>mappingsArray.controls[index];
 
-  if (checkboxName === 'vanSession1') {
-    mappingGroup.controls['vanSession1'].setValue(event.checked);
-    mappingGroup.controls['vanSession1'].markAsTouched();
-  } else if (checkboxName === 'vanSession2') {
-    mappingGroup.controls['vanSession2'].setValue(event.checked);
-    mappingGroup.controls['vanSession2'].markAsTouched();
+    if (checkboxName === 'vanSession1') {
+      mappingGroup.controls['vanSession1'].setValue(event.checked);
+      mappingGroup.controls['vanSession1'].markAsTouched();
+    } else if (checkboxName === 'vanSession2') {
+      mappingGroup.controls['vanSession2'].setValue(event.checked);
+      mappingGroup.controls['vanSession2'].markAsTouched();
+    }
+
+    console.log('Updated FormArray:', this.MappingForm.value);
   }
 
-  console.log('Updated FormArray:', this.MappingForm.value);
-}
-
-  
   storeVanServicePointMapping() {
-    console.log("SERVrice ID:",this.MappingForm.value);
+    console.log('SERVrice ID:', this.MappingForm.value);
     const mappings = this.MappingForm.value.mappings;
     const mappingArray = <FormArray>this.MappingForm.controls['mappings'];
-    
-    
+
     for (let i = 0; i < mappings.length; i++) {
       const mappingGroup = <FormGroup>mappingArray.controls[i];
-      console.log("Mapping Group:", mappingGroup);
+      console.log('Mapping Group:', mappingGroup);
 
       console.log(mappingGroup.controls['vanSession1'].touched);
       if (
         mappingGroup.controls['vanSession1'].touched ||
         mappingGroup.controls['vanSession2'].touched
       ) {
-        console.log("vanServicePointMapID:",mappings[i].vanServicePointMapID);
-        console.log("Service Point Id", mappings[i].servicePointID);
-        
-        
+        console.log('vanServicePointMapID:', mappings[i].vanServicePointMapID);
+        console.log('Service Point Id', mappings[i].servicePointID);
+
         this.vanServicePointMappingObj = {};
         this.vanServicePointMappingObj.vanServicePointMapID =
           mappings[i].vanServicePointMapID;
         this.vanServicePointMappingObj.vanID = this.vanID;
-        this.vanServicePointMappingObj.servicePointID = mappings[i].servicePointID;
-          
+        this.vanServicePointMappingObj.servicePointID =
+          mappings[i].servicePointID;
+
         if (mappings[i].vanSession1) {
           this.vanServicePointMappingObj.vanSession = 1;
         }

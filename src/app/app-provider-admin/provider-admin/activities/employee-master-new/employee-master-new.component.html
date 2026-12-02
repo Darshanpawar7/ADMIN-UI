@@ -73,15 +73,27 @@
               <span *ngIf="element.lockedDueToFailedAttempts">
                 Locked due to failed login attempts
               </span>
-              <span *ngIf="!element.lockedDueToFailedAttempts && element.deleted === true">
+              <span
+                *ngIf="
+                  !element.lockedDueToFailedAttempts && element.deleted === true
+                "
+              >
                 Deactivated by administrator
               </span>
-              <span *ngIf="!element.lockedDueToFailedAttempts && element.deleted !== true">
+              <span
+                *ngIf="
+                  !element.lockedDueToFailedAttempts && element.deleted !== true
+                "
+              >
                 Unlocked
               </span>
-              <div *ngIf="element.lockedDueToFailedAttempts && element.lockTimestamp">
+              <div
+                *ngIf="
+                  element.lockedDueToFailedAttempts && element.lockTimestamp
+                "
+              >
                 Locked on:
-                {{ element.lockTimestamp | date: 'dd/MM/yyyy, hh:mm a' }}
+                {{ element.lockTimestamp | date: "dd/MM/yyyy, hh:mm a" }}
               </div>
             </td>
           </ng-container>
@@ -99,7 +111,9 @@
                 Unlock
               </button>
               <button
-                *ngIf="!element.lockedDueToFailedAttempts && element.deleted !== true"
+                *ngIf="
+                  !element.lockedDueToFailedAttempts && element.deleted !== true
+                "
                 mat-raised-button
                 class="mat_blue"
                 color="primary"
@@ -109,7 +123,9 @@
                 Lock
               </button>
               <button
-                *ngIf="element.deleted === true && !element.lockedDueToFailedAttempts"
+                *ngIf="
+                  element.deleted === true && !element.lockedDueToFailedAttempts
+                "
                 mat-raised-button
                 class="mat_blue"
                 color="primary"
@@ -136,13 +152,13 @@
               </button>
             </td>
           </ng-container>
-          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
           <ng-container matColumnDef="action">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Activate/Deactivate</th>
+            <th mat-header-cell *matHeaderCellDef>Activate/Deactivate</th>
             <td mat-cell *matCellDef="let element">
               <button
-                *ngIf="!element.lockedDueToFailedAttempts && element.deleted === true"
+                *ngIf="
+                  !element.lockedDueToFailedAttempts && element.deleted === true
+                "
                 mat-raised-button
                 color="accent"
                 class="mat_green"
@@ -151,7 +167,10 @@
                 Activate
               </button>
               <button
-                *ngIf="!element.lockedDueToFailedAttempts && element.deleted === false"
+                *ngIf="
+                  !element.lockedDueToFailedAttempts &&
+                  element.deleted === false
+                "
                 mat-raised-button
                 class="mat_blue"
                 color="primary"
@@ -161,9 +180,11 @@
               </button>
             </td>
           </ng-container>
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
         </table>
         <mat-paginator
-          [hidden]="isLoading || !filteredsearchResult?.data?.length"
+          [hidden]="isLoading || !filteredsearchResult.data.length"
           [pageSizeOptions]="[5, 10, 25]"
           [pageSize]="5"
           showFirstLastButtons
@@ -171,29 +192,26 @@
         <div
           class="pull-center"
           style="margin-top: 35px; text-align: center"
-          *ngIf="!isLoading && !filteredsearchResult?.data?.length"
+          *ngIf="!isLoading && !filteredsearchResult.data.length"
         >
           <strong>No Records Found</strong>
         </div>
-        <div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px">
           <button
             mat-raised-button
             color="primary"
-            class="pull-right mat_blue"
-            (click)="uploadMaster()"
-            style="margin-left: 10px"
-          >
-            Bulk User Upload
-          </button>
-        </div>
-        <div>
-          <button
-            mat-raised-button
-            color="primary"
-            class="pull-right mat_blue ms-3"
+            class="mat_blue"
             (click)="showForm()"
           >
             Create New User
+          </button>
+          <button
+            mat-raised-button
+            color="primary"
+            class="mat_blue"
+            (click)="uploadMaster()"
+          >
+            Bulk User Upload
           </button>
         </div>
       </div>
@@ -205,7 +223,7 @@
     style="margin: 35px 10px 0px 10px"
   >
     <mat-accordion>
-      <mat-expansion-panel (opened)="(true)">
+      <mat-expansion-panel>
         <mat-expansion-panel-header>
           <mat-panel-title>
             <h4
@@ -364,11 +382,6 @@
                       [value]="item.designationID"
                       >{{ item.designationName }}</mat-option
                     >
-                    <mat-option
-                      *ngFor="let item of designations"
-                      [value]="item.designationID"
-                      >{{ item.designationName }}</mat-option
-                    >
                   </mat-select>
                 </mat-form-field>
               </div>
@@ -394,8 +407,8 @@
                       class="errorText"
                       [hidden]="!HPID.errors && !errorValidationMsgForHPId"
                       >Enter valid Health professional ID. It should contain
-                      minimum 4 characters, begin with aplhabets and special
-                      chracters are not allowed except (.)</span
+                      minimum 4 characters, begin with alphabets and special
+                      characters are not allowed except (.)</span
                     >
                     <span
                       class="error_text"
@@ -429,7 +442,7 @@
                   </mat-hint>
                 </mat-form-field>
               </div>
-              <div class="col-3 m-t-10">
+              <div class="col-3 m-t-20">
                 <mat-form-field class="width100">
                   <mat-label>Date of Birth</mat-label>
                   <input
@@ -448,7 +461,7 @@
                   <mat-datepicker #picker></mat-datepicker>
                 </mat-form-field>
               </div>
-              <div class="col-3 m-t-15">
+              <div class="col-3 m-t-20">
                 <mat-form-field [style.width]="'100%'">
                   <mat-label>Age</mat-label>
                   <input
@@ -459,6 +472,7 @@
                     maxlength="2"
                     [disabled]="disabled"
                     #userAge="ngModel"
+                    required
                   />
                   <mat-error
                     *ngIf="
@@ -469,7 +483,7 @@
                   </mat-error>
                 </mat-form-field>
               </div>
-              <div class="col-3 m-t-15">
+              <div class="col-3 m-t-20">
                 <mat-form-field class="width100">
                   <mat-label>Email</mat-label>
                   <input
@@ -477,7 +491,6 @@
                     [(ngModel)]="emailID"
                     name="primaryEmail"
                     #validEmail="ngModel"
-                    ngModel
                     [pattern]="emailPattern"
                     required
                   />
@@ -518,7 +531,6 @@
                   <mat-label>Aadhar No.</mat-label>
                   <input
                     matInput
-                    ngModel
                     name="aadhar_number"
                     [(ngModel)]="aadharNumber"
                     minlength="12"
@@ -547,7 +559,6 @@
                   <input
                     matInput
                     (keypress)="omit_special_char($event)"
-                    ngModel
                     name="pan_number"
                     [(ngModel)]="panNumber"
                     minlength="10"
@@ -576,11 +587,6 @@
                     name="edu_qualification"
                     required
                   >
-                    <mat-option
-                      *ngFor="let item of eduQualifications"
-                      [value]="item.qualificationID"
-                      >{{ item.name }}</mat-option
-                    >
                     <mat-option
                       *ngFor="let item of eduQualifications"
                       [value]="item.qualificationID"
@@ -629,7 +635,6 @@
                   <mat-label>User Name</mat-label>
                   <input
                     matInput
-                    ngModel
                     name="user_name"
                     [(ngModel)]="username"
                     minlength="2"
@@ -685,7 +690,6 @@
                   <mat-label>Employee ID</mat-label>
                   <input
                     matInput
-                    ngModel
                     [(ngModel)]="employee_ID"
                     name="employeeID"
                     minlength="2"
@@ -710,9 +714,8 @@
                 <mat-form-field class="width100">
                   <mat-label>Password</mat-label>
                   <input
-                    type="{{ dynamictype }}"
+                    [type]="dynamictype"
                     matInput
-                    ngModel
                     [(ngModel)]="user_password"
                     name="password"
                     [pattern]="passwordPattern"
@@ -1091,7 +1094,6 @@
             !isExistPan &&
             !isHPIdExist &&
             !errorValidationMsgForHPId &&
-            !empIdshowHint &&
             !username_dependent_flag
           "
           class="pull-right mat_icon_white"
@@ -1175,7 +1177,7 @@
         <button
           mat-raised-button
           color="primary"
-          class="pull- mat_blue"
+          class="pull-left mat_blue"
           (click)="back()"
         >
           Back
@@ -1219,9 +1221,6 @@
     </div>
   </div>
   <div *ngIf="employeeMasterUpload">
-    <app-employee-master-bulk-upload
-      (closeUpload)="closeBulkUpload()"
-      (usersUploaded)="getAllUserDetails()"
-    ></app-employee-master-bulk-upload>
+    <app-employee-master-bulk-upload (closeUpload)="closeBulkUpload()"></app-employee-master-bulk-upload>
   </div>
 </div>

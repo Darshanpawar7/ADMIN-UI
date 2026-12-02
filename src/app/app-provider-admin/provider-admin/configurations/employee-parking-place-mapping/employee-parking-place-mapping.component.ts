@@ -33,7 +33,6 @@ import { MatPaginator } from '@angular/material/paginator';
 import { SessionStorageService } from 'Common-UI/src/registrar/services/session-storage.service';
 import { MatSort } from '@angular/material/sort';
 
-
 @Component({
   selector: 'app-employee-parking-place-mapping',
   templateUrl: './employee-parking-place-mapping.component.html',
@@ -147,7 +146,8 @@ export class EmployeeParkingPlaceMappingComponent
             if (
               item.serviceID === 4 ||
               item.serviceID === 2 ||
-              item.serviceID === 9
+              item.serviceID === 9 ||
+              item.serviceID === 12
             )
               return item;
           });
@@ -321,7 +321,7 @@ export class EmployeeParkingPlaceMappingComponent
   }
   availableEmployeeParkingPlaceMappings: any = [];
   remainingMaps: any = [];
-  getEmployeeParkingPlaceMappingsSuccessHandler(response: any) {    
+  getEmployeeParkingPlaceMappingsSuccessHandler(response: any) {
     this.tableMode = true;
     this.availableEmployeeParkingPlaceMappings = [];
     this.filteredavailableEmployeeParkingPlaceMappings.data = [];
@@ -330,7 +330,6 @@ export class EmployeeParkingPlaceMappingComponent
     this.filteredavailableEmployeeParkingPlaceMappings.paginator =
       this.paginatorSecond;
     this.filteredavailableEmployeeParkingPlaceMappings.sort = this.sort;
-
   }
   parkingPlaceID: any;
   selectedParkingPlace(

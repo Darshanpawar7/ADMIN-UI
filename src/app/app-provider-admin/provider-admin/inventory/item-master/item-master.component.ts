@@ -1,31 +1,4 @@
-/*
- * AMRIT – Accessible Medical Records via Integrated Technology
- * Integrated EHR (Electronic Health Records) Solution
- *
- * Copyright (C) "Piramal Swasthya Management and Research Institute"
- *
- * This file is part of AMRIT.
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see https://www.gnu.org/licenses/.
- */
-import {
-  Component,
-  OnInit,
-  ViewChild,
-  Inject,
-  AfterViewInit,
-} from '@angular/core';
+import { Component, OnInit, ViewChild, Inject } from '@angular/core';
 import { NgForm } from '@angular/forms';
 import { ItemService } from '../services/item.service';
 import { CommonServices } from 'src/app/core/services/inventory-services/commonServices';
@@ -49,8 +22,6 @@ import { SessionStorageService } from 'Common-UI/src/registrar/services/session-
 export class ItemMasterComponent implements OnInit {
   filteredItemList = new MatTableDataSource<any>();
   itemArrayObj = new MatTableDataSource<any>();
-  // @ViewChild(MatPaginator) paginator: MatPaginator | null = null;
-
   providerServiceMapID: any;
   providerID: any;
   userID: any;
@@ -73,7 +44,6 @@ export class ItemMasterComponent implements OnInit {
   services: any = [];
   states: any = [];
   itemsList: any = [];
-  // filteredItemList: any = [];
   categories: any = [];
   edit_categories: any = [];
   discontinueresult: any = [];
@@ -87,7 +57,6 @@ export class ItemMasterComponent implements OnInit {
   edit_measures: any = [];
   routes: any = [];
   edit_routes: any = [];
-  // itemArrayObj: any = [];
   availableItemCodeInList: any = [];
   edit_serviceline: any;
   edit_state: any;
@@ -102,7 +71,6 @@ export class ItemMasterComponent implements OnInit {
   edit_Uom: any;
   edit_DrugType: any;
   edit_Composition: any;
-  edit_MinStock: any;
   edit_Route: any;
   edit_Description: any;
   itemID: any;
@@ -118,7 +86,6 @@ export class ItemMasterComponent implements OnInit {
   code: any;
   name: any;
   composition: any;
-  minStock: any;
   description: any;
   route: any;
   strength: any;
@@ -138,18 +105,8 @@ export class ItemMasterComponent implements OnInit {
   snomedEditFlag = false;
   disableSnomedCode = false;
   serviceline: any;
-  // displayedColumns: string[] = [
-  //   'sno',
-  //   'isMedical',
-  //   'itemCode',
-  //   'itemName',
-  //   'itemCategory',
-  //   'isEDL',
-  //   'edit',
-  //   'discontinued',
-  //   'action'
-  // ];
   paginator!: MatPaginator;
+
   @ViewChild('paginatorMain') set mainPaginator(mp: MatPaginator) {
     this.paginator = mp;
     this.setDataSourceAttributes();
@@ -179,7 +136,6 @@ export class ItemMasterComponent implements OnInit {
   }
 
   ngOnInit() {
-    // debugger;
     this.createdBy = this.commonDataService.uname;
     console.log('this.createdBy', this.createdBy);
 
@@ -188,11 +144,8 @@ export class ItemMasterComponent implements OnInit {
     this.getAllServices();
     this.drugName = 'EDL';
   }
-  // ngAfterViewInit() {
-  //   this.filteredItemList.paginator = this.paginator;
-  // }
+
   getAllServices() {
-    // debugger;
     this.commonServices
       .getServiceLines(this.userID)
       .subscribe((response: any) => {
@@ -204,7 +157,12 @@ export class ItemMasterComponent implements OnInit {
   servicesSuccesshandler(res: any) {
     this.services = res.data.filter(function (item: any) {
       console.log('item', item);
-      if (item.serviceID === 4 || item.serviceID === 9 || item.serviceID === 2)
+      if (
+        item.serviceID === 4 ||
+        item.serviceID === 9 ||
+        item.serviceID === 2 ||
+        item.serviceID === 12
+      )
         return item;
     });
   }
@@ -231,7 +189,6 @@ export class ItemMasterComponent implements OnInit {
   }
 
   getStates(service: any) {
-    // debugger;
     console.log('value', service);
     this.commonServices
       .getStatesOnServices(this.userID, service.serviceID, false)
@@ -265,7 +222,6 @@ export class ItemMasterComponent implements OnInit {
     console.log('this.filteredItemList.data', this.filteredItemList.data);
     this.filteredItemList.paginator = this.paginator;
     this.showTableFlag = true;
-    //this.disableEDL=true;
     for (const availableItemCode of this.itemsList) {
       console.log('edl');
       console.log(availableItemCode);
@@ -279,7 +235,6 @@ export class ItemMasterComponent implements OnInit {
     this.disableSelection = true;
   }
   filterItemFromList(searchTerm?: string) {
-    // debugger;
     if (!searchTerm) {
       this.filteredItemList.data = this.itemsList;
       this.filteredItemList.paginator = this.paginator;
@@ -315,7 +270,6 @@ export class ItemMasterComponent implements OnInit {
   }
 
   setDiscontinue(itemID: any, discontinue: any) {
-    // debugger;
     if (discontinue) {
       this.discontinueMessage = 'Item discontinued';
     } else {
@@ -339,8 +293,6 @@ export class ItemMasterComponent implements OnInit {
     console.log('discontinue List', this.discontinueresult);
   }
   checkCodeExistance(code: any) {
-    // console.log(code);
-    // this.itemCodeExist = this.availableItemCodeInList.includes(code);
     this.itemService
       .confirmItemCodeUnique(code, 'itemmaster', this.providerServiceMapID)
       .subscribe((res: any) => {
@@ -348,7 +300,6 @@ export class ItemMasterComponent implements OnInit {
           console.log(res);
           console.log(res.data);
           console.log(res.data.response);
-          // this.itemCodeExist = res.data.response;
           this.localCodeExists(code, res.data.response);
         }
       });
@@ -412,7 +363,6 @@ export class ItemMasterComponent implements OnInit {
       });
   }
   pharmacologySuccesshandler(pharmacologyResponse: any) {
-    // debugger;
     this.edit_pharmacologies = pharmacologyResponse.data;
     this.pharmacologies = pharmacologyResponse.data.filter(
       (pharmacology: any) => pharmacology.deleted !== true,
@@ -439,7 +389,6 @@ export class ItemMasterComponent implements OnInit {
     console.log('manufacturers', this.manufacturers);
   }
   unitOfMeasuresList(providerServiceMapID: any) {
-    // debugger;
     console.log('check inside Uom');
     this.itemService
       .getAllUoms(this.providerServiceMapID)
@@ -478,32 +427,29 @@ export class ItemMasterComponent implements OnInit {
     this.drugName = 'EDL';
   }
   resetItemCreationForm() {
-    this.itemCreationForm.controls['description'].reset();
-    this.itemCreationForm.controls['itemType'].reset();
-    this.itemCreationForm.controls['code'].reset();
-    this.itemCreationForm.controls['name'].reset();
-    this.itemCreationForm.controls['testsnomedCode'].reset();
-    this.itemCreationForm.controls['testSnomedName'].reset();
-    this.itemCreationForm.controls['strength'].reset();
-    this.itemCreationForm.controls['uom'].reset();
-    this.itemCreationForm.controls['category'].reset();
-    this.itemCreationForm.controls['dose'].reset();
-    this.itemCreationForm.controls['pharmacology'].reset();
-    this.itemCreationForm.controls['manufacturer'].reset();
-    this.itemCreationForm.controls['drugType'].reset();
-    this.itemCreationForm.controls['composition'].reset();
-    this.itemCreationForm.controls['minStock']?.reset();
-    this.itemCreationForm.controls['route'].reset();
-    this.itemCreationForm.controls['description'].reset();
-    this.drugType = false;
-    this.drugName = 'EDL';
-    this.itemCreationForm.controls['drugType'].patchValue(false);
-    this.enableAlert = true;
-    this.snomedFlag = false;
-    this.itemCreationForm.controls['testsnomedCode'].enable();
+    this.itemCreationForm.resetForm();
+    this.itemType = null;
+    this.code = null;
+    this.name = null;
     this.testsnomedCode = null;
     this.testSnomedName = null;
+    this.strength = null;
+    this.uom = null;
+    this.category = null;
+    this.dose = null;
+    this.pharmacology = null;
+    this.manufacturer = null;
+    this.composition = null;
+    this.route = null;
+    this.description = null;
+    this.drugType = false;
+    this.drugName = 'EDL';
+    this.itemCreationForm.controls['drugType']?.patchValue(false);
+    this.enableAlert = true;
+    this.snomedFlag = false;
+    this.itemCreationForm.controls['testsnomedCode']?.enable();
   }
+
   addMultipleItemArray(formValue: any) {
     if (this.enableAlert === true) {
       this.dialogService
@@ -517,10 +463,7 @@ export class ItemMasterComponent implements OnInit {
             this.testSnomedName = null;
             console.log('formValue', formValue);
 
-            // debugger;
             const multipleItem = {
-              // "serviceName": this.service.serviceName,
-              // "stateName": this.state.stateName,
               isMedical: formValue.itemType,
               itemCode: formValue.code,
               itemName:
@@ -544,7 +487,6 @@ export class ItemMasterComponent implements OnInit {
               uomID: formValue.uom.uOMID,
               isScheduledDrug: formValue.drugType,
               composition: formValue.composition,
-              minStock: this.toStock(formValue.minStock),
               routeID: formValue.route.routeID,
               createdBy: this.createdBy,
               providerServiceMapID: this.providerServiceMapID,
@@ -563,10 +505,7 @@ export class ItemMasterComponent implements OnInit {
     } else {
       console.log('formValue', formValue);
 
-      // debugger;
       const multipleItem = {
-        // "serviceName": this.service.serviceName,
-        // "stateName": this.state.stateName,
         isMedical: formValue.itemType,
         itemCode: formValue.code,
         itemName:
@@ -590,7 +529,6 @@ export class ItemMasterComponent implements OnInit {
         uomID: formValue.uom.uOMID,
         isScheduledDrug: formValue.drugType,
         composition: formValue.composition,
-        minStock: this.toStock(formValue.minStock),
         routeID: formValue.route.routeID,
         createdBy: this.createdBy,
         providerServiceMapID: this.providerServiceMapID,
@@ -706,25 +644,12 @@ export class ItemMasterComponent implements OnInit {
     this.edit_Uom = itemlist.uomID;
     this.edit_DrugType = itemlist.isScheduledDrug;
     this.edit_Composition = itemlist.composition;
-    this.edit_MinStock = itemlist.minStock;
     this.edit_Route = itemlist.routeID;
     this.edit_Description = itemlist.itemDesc;
     if (itemlist.isEDL === true) this.editDrug = 'EDL';
     else this.editDrug = 'Non-EDL';
     this.showEditForm();
   }
-  // Min Stock: whole number >= 0, or null when left empty
-  toStock(value: any) {
-    const n = Number(value);
-    return value === null ||
-      value === undefined ||
-      value === '' ||
-      isNaN(n) ||
-      n < 0
-      ? null
-      : Math.floor(n);
-  }
-
   showEditForm() {
     this.tableMode = false;
     this.showFormFlag = false;
@@ -750,12 +675,7 @@ export class ItemMasterComponent implements OnInit {
     }
   }
   update(editItemCreationForm: any) {
-    // debugger;
     const updateItemObject: any = {
-      itemName: String(editItemCreationForm.name ?? '').trim(),
-      strength: String(editItemCreationForm.strength ?? '').trim(),
-      uomID: editItemCreationForm.uom,
-      itemFormID: editItemCreationForm.dose,
       itemDesc: editItemCreationForm.description,
       isMedical: editItemCreationForm.itemType,
       itemCategoryID: editItemCreationForm.category,
@@ -765,7 +685,6 @@ export class ItemMasterComponent implements OnInit {
       providerServiceMapID: this.providerServiceMapID,
       modifiedBy: this.createdBy,
       itemID: this.itemID,
-      minStock: this.toStock(editItemCreationForm.minStock),
       sctCode: this.editSnomedCode,
       sctTerm: this.editSnomedName,
     };
@@ -920,7 +839,6 @@ export class EditItemMasterModalComponent implements OnInit {
   uom: any;
   drugType: any;
   composition: any;
-  minStock: any;
   route: any;
   description: any;
 
@@ -1057,7 +975,6 @@ export class EditItemMasterModalComponent implements OnInit {
     this.uom = this.data.uomID;
     this.drugType = this.data.isScheduledDrug;
     this.composition = this.data.composition;
-    this.minStock = this.data.minStock;
     this.route = this.data.routeID;
     this.description = this.data.itemDesc;
   }
@@ -1077,12 +994,6 @@ export class EditItemMasterModalComponent implements OnInit {
       uomID: this.uom,
       isScheduledDrug: this.drugType,
       composition: this.composition,
-      minStock:
-        this.minStock === null ||
-        this.minStock === undefined ||
-        this.minStock === ''
-          ? null
-          : Math.max(0, Math.floor(Number(this.minStock))),
       routeID: this.route,
       status: 'active',
       providerServiceMapID: this.data.providerServiceMapID,

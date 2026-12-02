@@ -66,7 +66,6 @@
       <button mat-menu-item (click)="show('75')">
         Project Configuration Screen
       </button>
-      <button mat-menu-item (click)="show('84')">Consent Configuration</button>
     </mat-menu>
     <mat-menu #FetosenseMaster="matMenu">
       <button mat-menu-item (click)="show('70')">Device ID Master</button>
@@ -165,16 +164,6 @@
     <mat-menu #Inventory="matMenu">
       <button mat-menu-item [matMenuTriggerFor]="typeMaster">Master</button>
     </mat-menu>
-    <button mat-button [matMenuTriggerFor]="NikshayConfig" class="top-element">
-      Nikshay Config
-      <span class="caret"></span>
-    </button>
-    <mat-menu #NikshayConfig="matMenu">
-      <button mat-menu-item [matMenuTriggerFor]="nikshayDeviceConfigMenu">Nikshay Device Config</button>
-      <button mat-menu-item [matMenuTriggerFor]="phiTransferConfigMenu">PHI Transfer Config</button>
-      <button mat-menu-item (click)="show('88')">Nikshay Beneficiary List</button>
-      <button mat-menu-item (click)="show('89')">Trigger Nikshay Job</button>
-    </mat-menu>
     <mat-menu #typeMaster="matMenu">
       <button mat-menu-item (click)="show('43')">Supplier Master</button>
       <button mat-menu-item (click)="show('44')">Manufacturer Master</button>
@@ -197,20 +186,13 @@
       <button mat-menu-item (click)="show('51')">
         Van/Parking Place to Store Mapping
       </button>
+            <button mat-menu-item (click)="show('52')">Assets Master</button>
+
     </mat-menu>
     <mat-menu #facilityHierarchyMenu="matMenu">
       <button mat-menu-item (click)="show('78')">Facility Type Master</button>
       <button mat-menu-item (click)="show('79')">Facility Master</button>
       <button mat-menu-item (click)="show('80')">Link Existing Facility</button>
-    </mat-menu>
-    <mat-menu #nikshayDeviceConfigMenu="matMenu">
-      <button mat-menu-item (click)="show('90')">Nikshay Device Master</button>
-      <button mat-menu-item (click)="show('84')">Enroll New Device</button>
-      <button mat-menu-item (click)="show('85')">Link Existing Device</button>
-    </mat-menu>
-    <mat-menu #phiTransferConfigMenu="matMenu">
-      <button mat-menu-item (click)="show('86')">Designated PHI Master</button>
-      <button mat-menu-item (click)="show('87')">Create PHI Transfer</button>
     </mat-menu>
 
     <div
@@ -221,7 +203,7 @@
       <div>
         <app-location-serviceline-mapping
           *ngSwitchCase="1"
-        ></app-location-serviceline-mapping>
+        ></app-location-serviceline-mapping> 
         <app-employee-master-new *ngSwitchCase="27"></app-employee-master-new>
         <app-language-mapping *ngSwitchCase="28"></app-language-mapping>
         <app-work-location-mapping
@@ -280,9 +262,6 @@
         <app-project-configutation-screen
           *ngSwitchCase="75"
         ></app-project-configutation-screen>
-        <app-consent-configuration
-          *ngSwitchCase="84"
-        ></app-consent-configuration>
         <app-data-mapping-block-subcenter
           *ngSwitchCase="72"
         ></app-data-mapping-block-subcenter>
@@ -318,13 +297,6 @@
         <app-master-type-creation *ngSwitchCase="78"></app-master-type-creation>
         <app-facility-creation *ngSwitchCase="79"></app-facility-creation>
         <app-link-existing-facility *ngSwitchCase="80"></app-link-existing-facility>
-        <app-nikshay-device-master *ngSwitchCase="90"></app-nikshay-device-master>
-        <app-enroll-nikshay-device *ngSwitchCase="84"></app-enroll-nikshay-device>
-        <app-link-nikshay-device *ngSwitchCase="85"></app-link-nikshay-device>
-        <app-phi-master *ngSwitchCase="86"></app-phi-master>
-        <app-create-phi-transfer *ngSwitchCase="87"></app-create-phi-transfer>
-        <app-nikshay-beneficiary-list *ngSwitchCase="88"></app-nikshay-beneficiary-list>
-        <app-nikshay-job-config *ngSwitchCase="89"></app-nikshay-job-config>
         <app-item-to-facility-mapping *ngSwitchCase="81"></app-item-to-facility-mapping>
         <app-main-store-and-sub-store
           *ngSwitchCase="40"
@@ -380,7 +352,7 @@
         <app-add-questionnaire *ngSwitchCase="64"></app-add-questionnaire>
         <app-map-snommed-ctcode *ngSwitchCase="65"></app-map-snommed-ctcode>
         <app-email-configuration *ngSwitchCase="53"></app-email-configuration>
-
+        <app-asset-list *ngSwitchCase="52"></app-asset-list>
       </div>
     </div>
     <footer class="footer" style="left: 0px">

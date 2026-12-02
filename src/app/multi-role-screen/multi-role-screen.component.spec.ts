@@ -37,7 +37,9 @@ describe('MultiRoleScreenComponent', () => {
   let fixture: ComponentFixture<MultiRoleScreenComponent>;
 
   const fakeRouter = {
-    navigate: (_path?: any) => Promise.resolve(true),
+    navigate: jasmine
+      .createSpy('navigate')
+      .and.returnValue(Promise.resolve(true)),
   };
 
   const fakePlatformLocation = {
@@ -52,6 +54,7 @@ describe('MultiRoleScreenComponent', () => {
   const fakeLoginService = {
     removeTokenFromRedis: () => of(true),
     getApiVersionDetails: () => of({}),
+    getLoginData: () => persistedLoginData,
   };
 
   const fakeConfigService = {
@@ -62,10 +65,17 @@ describe('MultiRoleScreenComponent', () => {
     open: () => ({ afterClosed: () => of(undefined) }),
   };
 
+  let persistedLoginData: any = null;
+  const sessionValues: Record<string, any> = {};
   const fakeSessionStorageService = {
-    getItem: (_key: string) => JSON.stringify({}),
-    removeItem: (_key: string) => undefined,
-    setItem: (_key: string, _value?: any) => undefined,
+    getItem: (key: string) => sessionValues[key] ?? null,
+    removeItem: (key: string) => delete sessionValues[key],
+    setItem: (key: string, value?: any) => {
+      sessionValues[key] = value;
+    },
+    clear: jasmine.createSpy('clear').and.callFake(() => {
+      Object.keys(sessionValues).forEach((key) => delete sessionValues[key]);
+    }),
   };
 
   beforeEach(waitForAsync(() => {
@@ -85,6 +95,8 @@ describe('MultiRoleScreenComponent', () => {
   }));
 
   beforeEach(() => {
+    persistedLoginData = null;
+    Object.keys(sessionValues).forEach((key) => delete sessionValues[key]);
     fixture = TestBed.createComponent(MultiRoleScreenComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -92,5 +104,36 @@ describe('MultiRoleScreenComponent', () => {
 
   it('should be created', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('clears the session and replaces the route after logout', () => {
+    component.logOut();
+
+    expect(fakeSessionStorageService.clear).toHaveBeenCalled();
+    expect(fakeRouter.navigate).toHaveBeenCalledWith(['/login'], {
+      replaceUrl: true,
+    });
+  });
+
+  it('restores role and user context from persisted login data on reload', () => {
+    persistedLoginData = {
+      userID: 24,
+      userName: 'provider.user',
+      previlegeObj: [{ providerServiceMapID: 19 }],
+      Previlege: [{ Role: 'ProviderAdmin' }],
+    };
+
+    fixture.destroy();
+    fixture = TestBed.createComponent(MultiRoleScreenComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(component.role).toBe('PROVIDERADMIN');
+    expect(component.id).toBe(24);
+    expect(sessionValues['uid']).toBe(24);
+    expect(sessionValues['userPriveliges']).toContain(
+      '"providerServiceMapID":19',
+    );
+    expect(sessionValues['service_providerID']).toBe(19);
   });
 });

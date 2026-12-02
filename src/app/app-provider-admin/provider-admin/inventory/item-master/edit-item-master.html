@@ -19,15 +19,16 @@
   <form #editItemCreationForm="ngForm" autocomplete="off">
     <div class="col-xs-12 col-sm-6 col-md-8 col-lg-8 m-t-20">
       <span class="f-s-n-b">Item Type</span>
-      <mat-radio-button [(ngModel)]="itemType" name="itemType">
+      <mat-radio-group [(ngModel)]="itemType" name="itemType">
         <mat-radio-button color="primary" class="p-l-10" [value]="true"
-          >Medical</mat-radio-button
+          >Medicines</mat-radio-button
         >
         <mat-radio-button color="primary" class="p-l-10" [value]="false"
-          >Non-Medical</mat-radio-button
+          >Consumables</mat-radio-button
         >
-      </mat-radio-button>
+      </mat-radio-group>
     </div>
+
     <div class="col-xs-12 col-sm-6 col-md-4 col-lg-4">
       <mat-form-field class="width100">
         <mat-label>Item Code</mat-label>
@@ -36,7 +37,7 @@
           [(ngModel)]="code"
           name="code"
           minlength="1"
-          maxlength="10"
+          maxlength="15"
           #itemCode="ngModel"
           disabled="true"
           required
@@ -70,7 +71,6 @@
     </div>
     <div class="col-xs-12 col-sm-6 col-md-4 col-lg-4">
       <mat-form-field class="hide_underline width100">
-        <input matInput style="display: none" />
         <mat-label>Category</mat-label>
         <mat-select
           class="width100"
@@ -89,7 +89,6 @@
     </div>
     <div class="col-xs-12 col-sm-6 col-md-4 col-lg-4">
       <mat-form-field class="hide_underline width100">
-        <input matInput style="display: none" />
         <mat-label>Item Form</mat-label>
         <mat-select
           class="width100"
@@ -106,7 +105,6 @@
     </div>
     <div class="col-xs-12 col-sm-6 col-md-4 col-lg-4">
       <mat-form-field class="hide_underline width100">
-        <input matInput style="display: none" />
         <mat-label>Pharmacology Category</mat-label>
         <mat-select
           class="width100"
@@ -115,7 +113,7 @@
         >
           <mat-option
             *ngFor="let item of pharmacologies"
-            [value]="item.pharmCategoryID"
+            [value]="item.pharmacologyCategoryID"
           >
             {{ item.pharmCategoryName }}
           </mat-option>
@@ -124,13 +122,11 @@
     </div>
     <div class="col-xs-12 col-sm-6 col-md-4 col-lg-4">
       <mat-form-field class="hide_underline width100">
-        <input matInput style="display: none" />
         <mat-label>Manufacturer</mat-label>
         <mat-select
           class="width100"
           [(ngModel)]="manufacturer"
           name="manufacturer"
-          required
         >
           <mat-option
             *ngFor="let item of manufacturers"
@@ -161,16 +157,9 @@
         </mat-hint>
       </mat-form-field>
     </div>
-    <div class="col-xs-12 col-sm-6 col-md-4 col-lg-4">
-      <mat-form-field class="width100">
-        <mat-label>Min Stock (low stock alert)</mat-label>
-        <input matInput type="number" min="0" [(ngModel)]="minStock" name="minStock" />
-      </mat-form-field>
-    </div>
     <div class="clearfix"></div>
     <div class="col-xs-12 col-sm-6 col-md-4 col-lg-4">
       <mat-form-field class="hide_underline width100">
-        <input matInput style="display: none" />
         <mat-label>UOM</mat-label>
         <mat-select
           class="width100"
@@ -187,14 +176,14 @@
     </div>
     <div class="col-xs-12 col-sm-6 col-md-4 col-lg-4">
       <span class="f-s-n-b">Drug Type</span>
-      <mat-radio-button [(ngModel)]="drugType" name="drugType">
+      <mat-radio-group [(ngModel)]="drugType" name="drugType">
         <mat-radio-button color="primary" class="p-l-10" [value]="true"
           >Scheduled Drug</mat-radio-button
         >
         <mat-radio-button color="primary" class="p-l-10" [value]="false"
           >Non-Scheduled Drug</mat-radio-button
         >
-      </mat-radio-button>
+      </mat-radio-group>
     </div>
 
     <div class="col-xs-12 col-sm-6 col-md-4 col-lg-4">
@@ -220,7 +209,6 @@
 
     <div class="col-xs-12 col-sm-6 col-md-4 col-lg-4">
       <mat-form-field class="hide_underline width100">
-        <input matInput style="display: none" />
         <mat-label>Route Of Admin</mat-label>
         <mat-select
           class="width100"

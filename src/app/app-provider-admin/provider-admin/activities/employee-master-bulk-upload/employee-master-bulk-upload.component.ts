@@ -1,10 +1,4 @@
-import {
-  Component,
-  ViewChild,
-  OnInit,
-  Output,
-  EventEmitter,
-} from '@angular/core';
+import { Component, ViewChild, Output, EventEmitter } from '@angular/core';
 import { BlockSubcenterMappingService } from '../services/block-subcenter-mapping-service';
 import { ConfirmationDialogsService } from 'src/app/core/services/dialog/confirmation.service';
 import { dataService } from 'src/app/core/services/dataService/data.service';
@@ -22,8 +16,6 @@ import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
 })
 export class EmployeeMasterBulkUploadComponent {
   @Output() closeUpload = new EventEmitter<void>();
-  // Emitted after users are created, so the user list can reload.
-  @Output() usersUploaded = new EventEmitter<void>();
   objs = new MatTableDataSource<any>();
 
   paginator!: MatPaginator;
@@ -49,7 +41,7 @@ export class EmployeeMasterBulkUploadComponent {
   maxFileSize = 5.0;
   jsonData: any;
   enableUPloadButton = false;
-  valid_file_extensions = ['xls', 'xlsx', 'xlsm', 'xlsb'];
+  valid_file_extensions = ['.xls', '.xlsx', '.xlsm', '.xlsb'];
   fileContent: any;
   userID: any;
   showProgressBar = false;
@@ -58,10 +50,6 @@ export class EmployeeMasterBulkUploadComponent {
   fileuploadedCount = 0;
   filetotalCount = 0;
   errorloglist: any;
-  // File checked and ready, waiting for Submit.
-  pendingXml: string | null = null;
-  pendingFileName = '';
-  pendingRowCount = 0;
 
   tableMode = true;
   editMode = false;
@@ -96,7 +84,7 @@ export class EmployeeMasterBulkUploadComponent {
     const file = target.files[0];
 
     // Validate file size (e.g., max size 10 MB)
-    const maxSizeInMB = 5; // Set your max file size (in MB)
+    const maxSizeInMB = this.maxFileSize;
     const fileSizeInMB = file.size / 1000 / 1000; // Convert file size to MB
 
     // Check if the file size exceeds the limit
@@ -111,13 +99,12 @@ export class EmployeeMasterBulkUploadComponent {
 
     // Validate file extension
 
-    const valid_file_extensions = ['.xls', '.xlsx', '.xlsm']; // Define the allowed extensions
-    const fileExtension = file.name.split('.').pop()?.toLowerCase(); // Extract file extension
+    const fileExtension = file.name.split('.').pop()?.toLowerCase();
 
     // Check if the file extension is valid
     if (
       !fileExtension ||
-      !valid_file_extensions.includes(`.${fileExtension}`)
+      !this.valid_file_extensions.includes(`.${fileExtension}`)
     ) {
       this.alertService.alert(
         'Invalid file extension. Please upload a valid Excel',
@@ -127,6 +114,8 @@ export class EmployeeMasterBulkUploadComponent {
       return; // Exit early if the extension is not valid
     }
 
+    this.file = file;
+
     const reader: FileReader = new FileReader();
     reader.readAsBinaryString(target.files[0]);
     reader.onload = (e: any) => {
@@ -134,85 +123,59 @@ export class EmployeeMasterBulkUploadComponent {
       const wb: XLSX.WorkBook = XLSX.read(binarystr, { type: 'binary' });
       const wsname: string = wb.SheetNames[0];
       const ws: XLSX.WorkSheet = wb.Sheets[wsname];
-      const header: any[] =
-        (XLSX.utils.sheet_to_json(ws, { header: 1 })[0] as any[]) || [];
-      if (!header.includes('EmployeeId')) {
-        this.alertService.alert(
-          'Employee Id column is missing. Download the latest Bulk User Template and fill Employee Id for every user.',
-          'error',
-        );
-        this.clearSelection();
-        return;
-      }
       const data = XLSX.utils.sheet_to_json(ws);
-      if (!data.length) {
-        this.alertService.alert('The file has no users to upload', 'error');
-        this.clearSelection();
-        return;
-      }
-      // Checked and ready; the upload starts on Submit.
-      this.pendingXml = this.convertJsonToXml(data);
-      this.pendingFileName = file.name;
-      this.pendingRowCount = data.length;
-      this.successcount = false;
-      this.errorloglist = null;
-    };
-  }
 
-  submitUpload() {
-    if (!this.pendingXml || this.showProgressBar) return;
-    this.showProgressBar = true;
-    this.blockSubcenterMappingService
-      .memberBulkUploadXML(this.pendingXml)
-      .subscribe(
+      const xmlData = this.convertJsonToXml(data);
+
+      this.showProgressBar = true;
+      this.blockSubcenterMappingService.memberBulkUploadXML(xmlData).subscribe(
         (response: any) => {
-          this.showProgressBar = false;
-          if (!response || response.totalUser === undefined) {
-            this.alertService.alert(
-              response?.errorMessage || 'Upload failed',
-              'error',
-            );
-            return;
-          }
-          this.fileuploadedCount = response.registeredUser;
-          this.filetotalCount = response.totalUser;
-          if (Number(this.fileuploadedCount) !== Number(this.filetotalCount)) {
-            this.downloadFile();
-          }
-          this.alertService.alert('File Uploaded', 'success');
-          this.successcount = true;
-          this.errorloglist = response.error;
-          this.clearSelection();
-          if (Number(this.fileuploadedCount) > 0) {
-            this.usersUploaded.emit();
+          if (response) {
+            this.fileuploadedCount = response.registeredUser;
+            this.filetotalCount = response.totalUser;
+
+            if (
+              Number(this.fileuploadedCount) !== Number(this.filetotalCount)
+            ) {
+              this.downloadFile();
+            }
+            this.showProgressBar = false;
+            this.alertService.alert('File Uploaded', 'success');
+
+            this.resetFileInput();
+            this.file = undefined;
+            this.successcount = true;
+
+            this.errorloglist = response.error;
+          } else {
+            this.showProgressBar = false;
+            this.alertService.alert(response.errorMessage, 'error');
           }
         },
         (error: HttpErrorResponse) => {
-          this.showProgressBar = false;
           if (
             !navigator.onLine ||
             (error.status === 0 && error.error instanceof ProgressEvent)
           ) {
+            this.showProgressBar = false;
             this.alertService.alert(
               'Internet connection not available!',
               'error',
             );
           } else {
+            this.showProgressBar = false;
             this.alertService.alert(
-              error?.error?.errorMessage || 'Upload failed',
+              error.error?.errorMessage || 'File upload failed',
               'error',
             );
           }
+          this.resetFileInput();
+          this.file = undefined;
+          this.fileContent = null;
+          this.disableUpload = true;
         },
       );
-  }
-
-  clearSelection() {
-    this.pendingXml = null;
-    this.pendingFileName = '';
-    this.pendingRowCount = 0;
-    this.file = undefined;
-    this.resetFileInput();
+    };
   }
 
   convertJsonToXml(json: any): string {
@@ -233,7 +196,9 @@ export class EmployeeMasterBulkUploadComponent {
     const fileInput = document.getElementById(
       'upload-file',
     ) as HTMLInputElement;
-    fileInput.value = '';
+    if (fileInput) {
+      fileInput.value = '';
+    }
   }
 
   downloadMaster() {
@@ -265,10 +230,6 @@ export class EmployeeMasterBulkUploadComponent {
   }
 
   back() {
-    if (!this.pendingXml) {
-      this.closeUpload.emit();
-      return;
-    }
     this.alertService
       .confirm(
         'confirm',

@@ -1,35 +1,13 @@
-/*
- * AMRIT – Accessible Medical Records via Integrated Technology
- * Integrated EHR (Electronic Health Records) Solution
- *
- * Copyright (C) "Piramal Swasthya Management and Research Institute"
- *
- * This file is part of AMRIT.
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see https://www.gnu.org/licenses/.
- */
 import { Injectable } from '@angular/core';
-
-// import 'rxjs/add/operator/catch';
-// import 'rxjs/add/operator/map';
-// import { SecurityInterceptedHttp } from '../../http.securityinterceptor';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
-  HttpClient,
-  HttpErrorResponse,
-  HttpInterceptor,
-} from '@angular/common/http';
-import { BehaviorSubject, Observable, catchError, map, throwError } from 'rxjs';
+  BehaviorSubject,
+  Observable,
+  catchError,
+  map,
+  tap,
+  throwError,
+} from 'rxjs';
 import { ConfigService } from 'src/app/core/services/config/config.service';
 
 @Injectable()
@@ -38,7 +16,6 @@ export class loginService {
   adminUrl = this._config.getAdminBaseUrl();
   _userAuthURL = this._baseURL + 'user/userAuthenticate/';
   redis_session_removal_url = this._baseURL + 'user/userLogout';
-
   superadmin_auth_url = this._baseURL + 'user/superUserAuthenticate';
   userLogoutPreviousSessionURL =
     this._baseURL + 'user/logOutUserFromConcurrentSession';
@@ -49,12 +26,21 @@ export class loginService {
     this._baseURL + 'user/getTransactionIdForChangePassword';
   _authorisedUser = this._baseURL + 'user/getLoginResponse';
   admin_base_path: any;
-  // newlogin = "http://l-156100778.wipro.com:8080/CommonV1/user/userAuthenticate";
   newlogin = this._baseURL + 'user/userAuthenticate';
   apiVersionUrl = this.adminUrl + 'version';
   getServiceProviderID_url: any;
   transactionId: any;
   private dologout: any = null;
+
+  // Keys used in storage
+  private readonly STORAGE_KEYS = {
+    loginData: 'loginData',
+    userName: 'userName',
+    userID: 'userID',
+    fullName: 'fullName',
+    privileges: 'previlegeObj',
+    key: 'authKey',
+  };
 
   constructor(
     private _httpInterceptor: HttpClient,
@@ -73,11 +59,45 @@ export class loginService {
     this.logoutUserFromPreviousSession.next(dologout);
   }
 
-  // public authenticateUser =  (uname: any, pwd: any, doLogout: any) => {
-  // 	return this._httpInterceptor.post(this.newlogin, { 'userName': uname.toLowerCase(), 'password': pwd, 'doLogout': doLogout })
-  // 		// .map(this.extractData)
-  // 		// .catch(this.handleError);
-  // };
+  // ---------------------------------------------------------------------
+  // Storage helpers
+  // (to use sessionStorage instead, replace "localStorage" with
+  //  "sessionStorage" in the three methods below)
+  // ---------------------------------------------------------------------
+  private saveLoginData(data: any): void {
+    try {
+      localStorage.setItem(this.STORAGE_KEYS.loginData, JSON.stringify(data));
+      localStorage.setItem(this.STORAGE_KEYS.userName, data.userName ?? '');
+      localStorage.setItem(this.STORAGE_KEYS.userID, String(data.userID ?? ''));
+      localStorage.setItem(this.STORAGE_KEYS.fullName, data.fullName ?? '');
+      localStorage.setItem(
+        this.STORAGE_KEYS.privileges,
+        JSON.stringify(data.previlegeObj ?? []),
+      );
+      if (data.key) {
+        localStorage.setItem(this.STORAGE_KEYS.key, data.key);
+      }
+    } catch (e) {
+      console.error('Unable to save login data', e);
+    }
+  }
+
+  getLoginData(): any | null {
+    try {
+      const raw = localStorage.getItem(this.STORAGE_KEYS.loginData);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  clearLoginData(): void {
+    Object.values(this.STORAGE_KEYS).forEach((k) => localStorage.removeItem(k));
+  }
+
+  // ---------------------------------------------------------------------
+  // Login
+  // ---------------------------------------------------------------------
   authenticateUser(
     uname: any,
     pwd: any,
@@ -88,21 +108,30 @@ export class loginService {
       userName: uname.toLowerCase(),
       password: pwd,
       doLogout: doLogout,
-      withCredentials: true,
     };
 
     if (captchaToken) {
       requestBody.captchaToken = captchaToken;
     }
+
     return this._httpInterceptor
-      .post(this.newlogin, requestBody)
-      .pipe(map(this.extractData), catchError(this.handleError));
+      .post<any>(this.newlogin, requestBody, { withCredentials: true })
+      .pipe(
+        tap((res) => {
+          // Save only on a real, successful login
+          if (res?.statusCode === 200 && res?.data?.isAuthenticated) {
+            this.saveLoginData(res.data);
+          }
+        }),
+        map(this.extractData),
+        catchError(this.handleError),
+      );
   }
+
   public checkAuthorisedUser() {
     return this._httpInterceptor.post(this._authorisedUser, {});
-    // .map(this.extractData)
-    // .catch(this.handleError);
   }
+
   superAdminAuthenticate(
     uname: string,
     password: any,
@@ -113,37 +142,42 @@ export class loginService {
       userName: uname.toLowerCase(),
       password: password,
       doLogout: doLogout,
-      withCredentials: true,
     };
 
     if (captchaToken) {
       requestBody.captchaToken = captchaToken;
     }
-    return this._httpInterceptor.post(this.superadmin_auth_url, requestBody);
-    // .map(this.extractData)
-    // .catch(this.handleError);
+
+    return this._httpInterceptor
+      .post<any>(this.superadmin_auth_url, requestBody, {
+        withCredentials: true,
+      })
+      .pipe(
+        tap((res) => {
+          if (res?.statusCode === 200 && res?.data?.isAuthenticated) {
+            this.saveLoginData(res.data);
+          }
+        }),
+      );
   }
 
   userLogOutFromPreviousSession(uname: any) {
     return this._httpInterceptor.post(this.userLogoutPreviousSessionURL, {
       userName: uname.toLowerCase(),
     });
-    // .map(this.extractData)
-    // .catch(this.handleError);
   }
 
+  // Logout: also clears the stored login data
   removeTokenFromRedis() {
-    return this._httpInterceptor.post(this.redis_session_removal_url, {});
-    // .map(this.extractData)
-    // .catch(this.handleError);
+    return this._httpInterceptor
+      .post(this.redis_session_removal_url, {})
+      .pipe(tap(() => this.clearLoginData()));
   }
 
   getSecurityQuestions(uname: any): Observable<any> {
     return this._httpInterceptor.post(this._forgotPasswordURL, {
       userName: uname.toLowerCase(),
     });
-    // .map(this.extractData)
-    // .catch(this.handleError);
   }
 
   validateSecurityQuestionAndAnswer(ans: any, uname: any): Observable<any> {
@@ -151,8 +185,6 @@ export class loginService {
       this._validateSecurityQuestionAndAnswerURL,
       { SecurityQuesAns: ans, userName: uname.toLowerCase() },
     );
-    // .map(this.extractDataForSecurity)
-    // .catch(this.handleError);
   }
 
   getTransactionIdForChangePassword(uname: any): Observable<any> {
@@ -160,57 +192,23 @@ export class loginService {
       this._getTransactionIdForChangePasswordURL,
       { userName: uname.toLowerCase() },
     );
-    // .map(this.extractDataForSecurity)
-    // .catch(this.handleError);
   }
 
-  // getServiceProviderID(providerServiceMapID: any) {
-  //   return this._httpInterceptor.post(this.getServiceProviderID_url, {
-  //     providerServiceMapID: providerServiceMapID,
-  //   });
-  //   // .map(this.extractData)
-  //   // .catch(this.handleError);
-  // }
   getServiceProviderID(providerServiceMapID: any): Observable<any> {
     const url = this.getServiceProviderID_url;
     return this._httpInterceptor.post(url, {
       providerServiceMapID: providerServiceMapID,
     });
   }
+
   getApiVersionDetails() {
     return this._httpInterceptor.get(this.apiVersionUrl);
-    // .map(res => res.json());
   }
 
-  // private extractData(res: Response) {
-  // 	// console.log("inside extractData:"+JSON.stringify(res.json()));
-  // 	// let body = res.json();
-  // 	//return body.data || {};
-  // 	console.log("response in service", res.json());
-  // 	if (res.json().data) {
-  // 		return res.json().data;
-  // 	} else {
-  // 		return Observable.throw(res.json());
-  // 	}
-  // };
-
-  // private extractDataForSecurity(res: Response) {
-  // 	if (res.json().data) {
-  // 	return res.json();
-  // 	} else {
-  // 	return Observable.throw(res.json());
-  // 	}
-  // 	};
-
-  // private handleError(error: Response | any) {
-  // 	console.log("http error", error);
-  // 	// In a real world app, you might use a remote logging infrastructure
-  // 	// return Observable.throw(error);
-  // };
   private extractData(res: any) {
-    // Custom logic to extract data if needed
     return res;
   }
+
   public handleError(error: HttpErrorResponse) {
     let errorMessage = 'An error occurred';
     if (error.error instanceof ErrorEvent) {
@@ -221,6 +219,6 @@ export class loginService {
       errorMessage = `Error Code: ${error.status}\nMessage: ${error.message}`;
     }
     console.error(errorMessage);
-    return throwError(errorMessage);
+    return throwError(() => errorMessage);
   }
 }

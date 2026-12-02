@@ -165,10 +165,6 @@ export const environment = {
   nikshayFacilities_url: `${adminBaseUrl}nikshay/location/facilities`,
   nikshayVillages_url: `${adminBaseUrl}nikshay/location/villages`,
   nikshayUserMapping_url: `${adminBaseUrl}nikshay/location/userMapping`,
-  // Stop TB teams (MMU vans), AMM-2496
-  stopTBTeams_url: `${adminBaseUrl}stoptb/team/vans`,
-  stopTBUserTeam_url: `${adminBaseUrl}stoptb/team/user`,
-  stopTBTeamMembers_url: `${adminBaseUrl}stoptb/team/members`,
   update_facilities_Url: `${adminBaseUrl}editFacility`,
   delete_facilities_Url: `${adminBaseUrl}deleteFacility`,
   get_FacilityLevels_Url: `${adminBaseUrl}getFacilityLevels`,
@@ -520,16 +516,6 @@ export const environment = {
 
   // Customization APIs
   getAllRegistrationData: `${commonBaseURL}customization/fetchAllData`,
-  getConsentConfigMasters: `${commonBaseURL}customization/consent/masters`,
-  fetchConsentConfigByProject: `${commonBaseURL}customization/consent/fetchConfigByProject`,
-  fetchAllConsentConfigs: `${commonBaseURL}customization/consent/fetchAllConfigs`,
-  saveConsentConfig: `${commonBaseURL}customization/consent/saveConfig`,
-  updateConsentConfig: `${commonBaseURL}customization/consent/updateConfig`,
-  fetchConsentNotices: `${commonBaseURL}customization/consent/notices/fetchByProject`,
-  saveConsentNoticeDraft: `${commonBaseURL}customization/consent/notices/saveDraft`,
-  publishConsentNotice: `${commonBaseURL}customization/consent/notices/publish`,
-  validateLegacyConsents: `${commonBaseURL}consent/v1/legacy/validate`,
-  importLegacyConsents: `${commonBaseURL}consent/v1/legacy/import`,
   getBenIdForhealthID: `${fhirBaseUrl}healthID/getBenIdForhealthID`,
 
   //ABDM Facility
@@ -553,27 +539,4 @@ export const environment = {
   deleteAshaSupervisorMapping_Url: `${adminBaseUrl}userFacilityMapping/ashaSupervisorMapping/delete`,
   restoreAshaSupervisorMapping_Url: `${adminBaseUrl}userFacilityMapping/ashaSupervisorMapping/restore`,
   updateAshaSupervisorMappingAtomically_Url: `${adminBaseUrl}userFacilityMapping/ashaSupervisorMapping/updateAtomically`,
-
-  // Nikshay Device Config APIs
-  nikshay_GetStates_Url: `${adminBaseUrl}nikshay/location/states`,
-  nikshay_GetDistricts_Url: `${adminBaseUrl}nikshay/location/districts`,
-  nikshay_GetTUs_Url: `${adminBaseUrl}nikshay/location/tus`,
-  nikshay_GetFacilities_Url: `${adminBaseUrl}nikshay/location/facilities`,
-  nikshay_GetVillages_Url: `${adminBaseUrl}nikshay/location/villages`,
-  nikshay_EnrollDevice_Url: `${adminBaseUrl}nikshay/device/create`,
-  nikshay_LinkDeviceToVillage_Url: `${adminBaseUrl}nikshay/device/village/enroll`,
-  nikshay_UnlinkDeviceVillage_Url: `${adminBaseUrl}village/remove`,
-  nikshay_ListDevices_Url: `${adminBaseUrl}nikshay/device/list`,
-  nikshay_SearchDevice_Url: `${adminBaseUrl}nikshay/device/search`,
-  nikshay_GetBeneficiaryList_Url: `${adminBaseUrl}nikshay/beneficiaryStatus/list`,
-  // Append {phase}/reprocess
-  nikshay_Phase_Url: `${adminBaseUrl}nikshay/phase/`,
-  nikshay_RunJob_Url: `${adminBaseUrl}nikshay/phase/job/run`,
-  nikshay_JobTriggerHistory_Url: `${adminBaseUrl}nikshay/log/runs`,
-
-  // PHI Transfer Config APIs
-  phi_CreateDesignatedPhi_Url: `${adminBaseUrl}nikshay/designatedPhi/save`,
-  phi_UpdateDesignatedPhi_Url: `${adminBaseUrl}nikshay/designatedPhi/update`,
-  phi_GetDesignatedPhi_Url: `${adminBaseUrl}nikshay/designatedPhi/get`,
-  phi_GetAllDesignatedPhi_Url: `${adminBaseUrl}nikshay/designatedPhi/getAll`,
 };

@@ -71,4 +71,18 @@ describe('EmployeeMasterBulkUploadComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should convert uploaded rows to employee XML', () => {
+    const xml = component.convertJsonToXml([
+      { employeeName: 'Test Employee', employeeId: 'E001' },
+    ]);
+
+    expect(xml).toContain('<Employees>');
+    expect(xml).toContain('<employeeName>Test Employee</employeeName>');
+    expect(xml).toContain('<employeeId>E001</employeeId>');
+  });
+
+  it('should support xlsb files', () => {
+    expect(component.valid_file_extensions).toContain('.xlsb');
+  });
 });
