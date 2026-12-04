@@ -258,6 +258,16 @@ export class SuperAdmin_ServiceProvider_Service {
     //   .catch(this.handleError);
   }
 
+  // Location masters used for District / Block level provider admin mapping
+  getStatesByCountry(countryID: any) {
+    return this._http.get(environment._getStatenewListURL + countryID);
+  }
+  getDistrictsByState(stateID: any) {
+    return this._http.get(environment._getDistrictnewListURL + stateID);
+  }
+  getBlocksByDistrict(districtID: any) {
+    return this._http.get(environment._getTaluknewListURL + districtID);
+  }
   getAllMappedProviders() {
     return this._http.post(environment.getAllProviderAdminMappingsUrl, {});
     //   .map(this.extractData)

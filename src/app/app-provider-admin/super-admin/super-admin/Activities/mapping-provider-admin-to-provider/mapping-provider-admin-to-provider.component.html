@@ -57,11 +57,25 @@
         <ng-container matColumnDef="State">
           <th mat-header-cell *matHeaderCellDef>State</th>
           <td mat-cell *matCellDef="let element">
-            {{
-              element.stateName === undefined || null
-                ? "All states"
-                : element.stateName
-            }}
+            <div class="location-cell" [matTooltip]="element.stateNames || 'All states'">
+              {{ element.stateNames || "All states" }}
+            </div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="District">
+          <th mat-header-cell *matHeaderCellDef>District</th>
+          <td mat-cell *matCellDef="let element">
+            <div class="location-cell" [matTooltip]="element.districtNames">
+              {{ element.districtNames || "-" }}
+            </div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="Block">
+          <th mat-header-cell *matHeaderCellDef>Block</th>
+          <td mat-cell *matCellDef="let element">
+            <div class="location-cell" [matTooltip]="element.blockNames">
+              {{ element.blockNames || "-" }}
+            </div>
           </td>
         </ng-container>
 
@@ -88,13 +102,7 @@
               color="accent"
               *ngIf="service.uSRMDeleted"
               class="m-r-10 mat_green"
-              (click)="
-                activate(
-                  service.uSRMappingID,
-                  service.serviceProviderDeleted,
-                  service.userDeleted
-                )
-              "
+              (click)="activateGroup(service)"
             >
               Activate
             </button>
@@ -103,7 +111,7 @@
               color="primary"
               *ngIf="!service.uSRMDeleted"
               class="m-r-10 mat_blue"
-              (click)="deactivate(service.uSRMappingID)"
+              (click)="deactivateGroup(service)"
             >
               Deactivate
             </button>
@@ -166,6 +174,7 @@
             required
             name="ProviderAdmin"
             [(ngModel)]="service_provider_admin"
+            (selectionChange)="onProviderAdminChange(service_provider_admin)"
           >
             <mat-option
               *ngFor="let item of service_provider_admin_array"
@@ -217,7 +226,8 @@
           </mat-select>
         </mat-form-field>
       </div>
-      <div class="col-3 m-t-15">
+      <!-- National Admin (or no permission type): multiple states -->
+      <div class="col-3 m-t-15" *ngIf="adminLevel === 'state'">
         <mat-form-field [style.width]="'100%'">
           <mat-label>State</mat-label>
           <mat-select
@@ -229,6 +239,71 @@
           >
             <mat-option *ngFor="let item of filteredStates" [value]="item">
               {{ item.stateName }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <!-- State / District / Block Admin: single state -->
+      <div class="col-3 m-t-15" *ngIf="adminLevel !== 'state'">
+        <mat-form-field [style.width]="'100%'">
+          <mat-label>State</mat-label>
+          <mat-select
+            required
+            name="state"
+            [(ngModel)]="state"
+            (selectionChange)="onStateChange(state)"
+          >
+            <mat-option *ngFor="let item of filteredStates" [value]="item">
+              {{ item.stateName }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <!-- State Admin: multiple districts -->
+      <div class="col-3 m-t-15" *ngIf="adminLevel === 'district'">
+        <mat-form-field [style.width]="'100%'">
+          <mat-label>District</mat-label>
+          <mat-select required name="district" multiple [(ngModel)]="district">
+            <mat-option *ngFor="let item of filteredDistricts" [value]="item">
+              {{ item.districtName }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <!-- District / Block Admin: single district -->
+      <div class="col-3 m-t-15" *ngIf="adminLevel === 'block'">
+        <mat-form-field [style.width]="'100%'">
+          <mat-label>District</mat-label>
+          <mat-select
+            required
+            name="district"
+            [(ngModel)]="district"
+            (selectionChange)="onDistrictChange(district)"
+          >
+            <mat-option *ngFor="let item of filteredDistricts" [value]="item">
+              {{ item.districtName }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <!-- District Admin: multiple blocks -->
+      <div class="col-3 m-t-15" *ngIf="adminLevel === 'block' && blockMultiple">
+        <mat-form-field [style.width]="'100%'">
+          <mat-label>Block</mat-label>
+          <mat-select required name="block" multiple [(ngModel)]="block">
+            <mat-option *ngFor="let item of filteredBlocks" [value]="item">
+              {{ item.blockName }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <!-- Block Admin: single block -->
+      <div class="col-3 m-t-15" *ngIf="adminLevel === 'block' && !blockMultiple">
+        <mat-form-field [style.width]="'100%'">
+          <mat-label>Block</mat-label>
+          <mat-select required name="block" [(ngModel)]="block">
+            <mat-option *ngFor="let item of filteredBlocks" [value]="item">
+              {{ item.blockName }}
             </mat-option>
           </mat-select>
         </mat-form-field>
@@ -288,19 +363,22 @@
           </td>
         </ng-container>
         <ng-container matColumnDef="State">
-          <th mat-header-cell *matHeaderCellDef>State</th>
+          <th mat-header-cell *matHeaderCellDef>Location</th>
           <td mat-cell *matCellDef="let element">
-            <ng-container
-              *ngFor="let obj of element.serviceProviderMapID1; let j = index"
-            >
-              {{ obj.stateName }}
-              <mat-icon
-                class="cursorPointer"
-                matTooltip="Remove {{ obj.stateName }}"
-                (click)="removeService(bufferArray.data.indexOf(element), j)"
-                >cancel</mat-icon
+            <div class="location-chips">
+              <span
+                class="location-chip"
+                *ngFor="let obj of element.serviceProviderMapID1; let j = index"
               >
-            </ng-container>
+                {{ obj.label || obj.stateName }}
+                <mat-icon
+                  class="cursorPointer location-chip-remove"
+                  matTooltip="Remove {{ obj.label || obj.stateName }}"
+                  (click)="removeService(bufferArray.data.indexOf(element), j)"
+                  >cancel</mat-icon
+                >
+              </span>
+            </div>
           </td>
         </ng-container>
 
@@ -430,14 +508,40 @@
           </mat-select>
         </mat-form-field>
       </div>
-      <div class="col-3 m-t-15">
+      <!-- National Admin edit: multiple states -->
+      <div
+        class="col-3 m-t-15"
+        *ngIf="editAdminLevel === 'state' && !isNational"
+      >
+        <mat-form-field [style.width]="'100%'">
+          <mat-label>State</mat-label>
+          <mat-select
+            required
+            name="editStatesMulti"
+            multiple
+            [(ngModel)]="edit_states"
+          >
+            <mat-option
+              *ngFor="let item of filteredStates"
+              [value]="item.stateID"
+            >
+              {{ item.stateName }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div
+        class="col-3 m-t-15"
+        *ngIf="!(editAdminLevel === 'state' && !isNational)"
+      >
         <mat-form-field [style.width]="'100%'">
           <mat-label>State</mat-label>
           <mat-select
             required
             name="states"
-            [disabled]="isNational"
+            [disabled]="isNational && editAdminLevel === 'state'"
             [(ngModel)]="edit_state"
+            (selectionChange)="onEditStateChange(edit_state)"
           >
             <mat-option
               *ngFor="let item of filteredStates"
@@ -445,6 +549,83 @@
               [value]="item.stateID"
             >
               {{ item.stateName }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <!-- State Admin edit: multiple districts -->
+      <div class="col-3 m-t-15" *ngIf="editAdminLevel === 'district'">
+        <mat-form-field [style.width]="'100%'">
+          <mat-label>District</mat-label>
+          <mat-select
+            required
+            name="editDistrictsMulti"
+            multiple
+            [(ngModel)]="edit_districts"
+          >
+            <mat-option
+              *ngFor="let item of edit_districts_array"
+              [value]="item.districtID"
+            >
+              {{ item.districtName }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <!-- District / Block Admin edit: single district -->
+      <div class="col-3 m-t-15" *ngIf="editAdminLevel === 'block'">
+        <mat-form-field [style.width]="'100%'">
+          <mat-label>District</mat-label>
+          <mat-select
+            required
+            name="editDistrict"
+            [(ngModel)]="edit_district"
+            (selectionChange)="onEditDistrictChange(edit_district)"
+          >
+            <mat-option
+              *ngFor="let item of edit_districts_array"
+              [value]="item.districtID"
+            >
+              {{ item.districtName }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <!-- District Admin edit: multiple blocks -->
+      <div
+        class="col-3 m-t-15"
+        *ngIf="editAdminLevel === 'block' && editBlockMultiple"
+      >
+        <mat-form-field [style.width]="'100%'">
+          <mat-label>Block</mat-label>
+          <mat-select
+            required
+            name="editBlocksMulti"
+            multiple
+            [(ngModel)]="edit_blocks"
+          >
+            <mat-option
+              *ngFor="let item of edit_blocks_array"
+              [value]="item.blockID"
+            >
+              {{ item.blockName }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <!-- Block Admin edit: single block -->
+      <div
+        class="col-3 m-t-15"
+        *ngIf="editAdminLevel === 'block' && !editBlockMultiple"
+      >
+        <mat-form-field [style.width]="'100%'">
+          <mat-label>Block</mat-label>
+          <mat-select required name="editBlock" [(ngModel)]="edit_block">
+            <mat-option
+              *ngFor="let item of edit_blocks_array"
+              [value]="item.blockID"
+            >
+              {{ item.blockName }}
             </mat-option>
           </mat-select>
         </mat-form-field>
