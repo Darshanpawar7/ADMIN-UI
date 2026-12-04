@@ -271,6 +271,8 @@ export class ClinicalSpecialistWorkLocationMappingComponent
   showList() {
     this.clear();
     this.editing = null;
+    // The search box is recreated empty, so drop its old filter too.
+    this.mappings.filter = '';
     this.mode = 'list';
   }
 
@@ -637,8 +639,17 @@ export class ClinicalSpecialistWorkLocationMappingComponent
       ? 'Mapping updated successfully'
       : 'Mapping saved successfully';
     request.pipe(takeUntil(this.destroy$)).subscribe(
-      () => {
+      (res: any) => {
         this.saving = false;
+        // The Admin API reports some failures as HTTP 200 with another
+        // statusCode in the body.
+        if (typeof res?.statusCode === 'number' && res.statusCode !== 200) {
+          this.alertService.alert(
+            res.errorMessage || 'Failed to save work location mapping',
+            'error',
+          );
+          return;
+        }
         this.alertService.alert(message, 'success');
         this.showList();
         this.loadMappings();

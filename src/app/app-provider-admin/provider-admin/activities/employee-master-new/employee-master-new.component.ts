@@ -933,8 +933,19 @@ export class EmployeeMasterNewComponent implements OnInit {
   /*
    * Reset all the forms
    */
+  private clearClinicalSpecialistFields() {
+    this.whatsAppNo = null;
+    this.specialistType = null;
+    this.registrationNo = null;
+    this.placeOfWork = null;
+    this.specialisation = null;
+  }
+
   resetAllForms() {
     this.userCreationForm.resetForm();
+    // The specialist fields leave the form while unticked, so resetForm
+    // can miss them; clear them so they don't carry over to the next user.
+    this.clearClinicalSpecialistFields();
     this.demographicsDetailsForm.resetForm();
     this.communicationDetailsForm.resetForm();
     this.resetDob();

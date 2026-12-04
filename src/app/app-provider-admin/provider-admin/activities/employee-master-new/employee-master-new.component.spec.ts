@@ -169,6 +169,32 @@ describe('EmployeeMasterNewComponent', () => {
     });
   });
 
+  it('clears the specialist fields on reset, so they do not carry over', () => {
+    const fakeForm = () =>
+      ({
+        resetForm: () => undefined,
+        form: { patchValue: () => undefined },
+      }) as any;
+    component.userCreationForm = fakeForm();
+    component.demographicsDetailsForm = fakeForm();
+    component.communicationDetailsForm = fakeForm();
+    spyOn(component, 'resetDob');
+    spyOn(component, 'resetDoj');
+    Object.assign(component, {
+      whatsAppNo: '9876543210',
+      specialistType: 'RADIOLOGIST',
+      registrationNo: 'NMC-1',
+      placeOfWork: 'Raipur',
+      specialisation: 'Chest',
+    });
+    component.resetAllForms();
+    expect(component.whatsAppNo).toBeNull();
+    expect(component.specialistType).toBeNull();
+    expect(component.registrationNo).toBeNull();
+    expect(component.placeOfWork).toBeNull();
+    expect(component.specialisation).toBeNull();
+  });
+
   it('accepts only Indian mobile numbers for WhatsApp', () => {
     const pattern = component.indianMobilePattern;
     expect(pattern.test('9876543210')).toBeTrue();

@@ -311,6 +311,30 @@ describe('ClinicalSpecialistWorkLocationMappingComponent', () => {
     expect(component.form.invalid).toBeTrue();
   });
 
+  it('reports a save the API rejected in the body, and keeps the form', () => {
+    workLocation.SaveWorkLocationMapping.and.returnValue(
+      of({ statusCode: 5000, errorMessage: 'Team not in state' }),
+    );
+    component.createNew();
+    fill();
+    component.save();
+    expect(dialog.alert).toHaveBeenCalledWith('Team not in state', 'error');
+    expect(dialog.alert).not.toHaveBeenCalledWith(
+      'Mapping saved successfully',
+      'success',
+    );
+    expect(component.mode).toBe('form');
+    expect(component.form.value.user).toBe(user);
+    expect(component.saving).toBeFalse();
+  });
+
+  it('clears the list search when returning to the list', () => {
+    component.filterList('raj');
+    component.createNew();
+    component.showList();
+    expect(component.mappings.filter).toBe('');
+  });
+
   it('does not save an incomplete form', () => {
     component.save();
     expect(workLocation.SaveWorkLocationMapping).not.toHaveBeenCalled();
