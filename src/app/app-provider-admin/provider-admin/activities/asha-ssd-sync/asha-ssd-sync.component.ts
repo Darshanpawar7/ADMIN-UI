@@ -70,7 +70,7 @@ export class AshaSsdSyncComponent {
 
   readonly statusLabels: { [k: string]: string } = {
     IN_SYSTEM: 'In system',
-    UPDATE_EMPLOYEE_ID: 'Add Employee ID',
+    UPDATE_EMPLOYEE_ID: 'Employee ID missing',
     NEW: 'New - will create',
     NEED_PHONE_UPDATE: 'Need to update phone number',
     EMPLOYEE_ID_MISMATCH: 'Employee ID mismatch',
@@ -125,12 +125,21 @@ export class AshaSsdSyncComponent {
       if (f === 'SYNCABLE') return r.syncable;
       if (f === 'NEEDS_ATTENTION')
         return !r.syncable && r.matchStatus !== 'IN_SYSTEM';
+      if (f === 'EMPLOYEE_ID_UPDATE')
+        return (
+          r.matchStatus === 'EMPLOYEE_ID_MISMATCH' ||
+          r.matchStatus === 'UPDATE_EMPLOYEE_ID'
+        );
       return true;
     });
   }
 
   get syncableOnPage(): number {
     return this.rows.filter((r) => r.syncable).length;
+  }
+
+  get updatableOnPage(): number {
+    return this.rows.filter((r) => r.employeeIdUpdatable).length;
   }
 
   toggle(row: any, checked: boolean) {
@@ -180,6 +189,25 @@ export class AshaSsdSyncComponent {
     );
   }
 
+  /** Registered user with blank or different Employee ID: set it to the SSD MCTS ID. */
+  updateEmployeeId(row: any) {
+    this.runSync(
+      { mctsIds: [row.mctsId], replaceEmployeeId: true },
+      `Set Employee ID of username ${row.existingUserName} (${row.ashaName}) ` +
+        `from ${row.existingEmployeeId || '(blank)'} to MCTS ID ${row.mctsId}?`,
+    );
+  }
+
+  updateEmployeeIdsOnPage() {
+    const ids = this.rows
+      .filter((r) => r.employeeIdUpdatable)
+      .map((r) => r.mctsId);
+    this.runSync(
+      { mctsIds: ids, replaceEmployeeId: true },
+      `Set the Employee ID of ${ids.length} registered user(s) on page ${this.page} (blank or mismatched) to their SSD MCTS ID?`,
+    );
+  }
+
   private runSync(extra: any, question: string) {
     this.alertService.confirm('Confirm', question).subscribe((ok: boolean) => {
       if (!ok) return;
@@ -199,7 +227,7 @@ export class AshaSsdSyncComponent {
               const r = res.data.result || {};
               this.anySynced = this.anySynced || r.CREATED > 0 || r.UPDATED > 0;
               this.alertService.alert(
-                `Created: ${r.CREATED || 0}, Employee ID added: ${r.UPDATED || 0}, ` +
+                `Created: ${r.CREATED || 0}, Employee ID ${extra.replaceEmployeeId ? 'updated' : 'added'}: ${r.UPDATED || 0}, ` +
                   `Not synced: ${r.SKIPPED || 0}, Failed: ${r.FAILED || 0}`,
                 r.FAILED > 0 ? 'warning' : 'success',
               );

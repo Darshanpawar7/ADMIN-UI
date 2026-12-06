@@ -20,7 +20,7 @@
  * along with this program.  If not, see https://www.gnu.org/licenses/.
  */
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 //import { Observable } from 'rxjs/Observable';
 import { ConfigService } from '../config/config.service';
 import { environment } from 'src/environments/environment';
@@ -169,6 +169,15 @@ export class FacilityMasterService {
     return this.http.post(environment.get_MappedVillageIDs_Url, {
       blockID: blockID,
     });
+  }
+
+  /** SSD portal ASHA list (Block / Facility / Sub-facility) for SSD Facility Sync. */
+  getSsdAshaList(distId: number, page: number, limit: number) {
+    const params = new HttpParams()
+      .set('distId', String(distId))
+      .set('page', String(page))
+      .set('limit', String(limit));
+    return this.http.get(environment.getSsdAshaListUrl, { params });
   }
 
   getFacilityTypesByState(stateID: number) {

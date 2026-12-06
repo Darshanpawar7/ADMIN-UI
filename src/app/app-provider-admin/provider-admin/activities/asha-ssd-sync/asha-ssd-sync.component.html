@@ -37,9 +37,11 @@
         <span class="chip badge-ok">In system: {{ summary.inSystem }}</span>
         <span class="chip badge-warn">Not in system: {{ summary.notInSystem }}</span>
         <span class="chip badge-action">Will create: {{ summary.NEW }}</span>
-        <span class="chip badge-action">Add Employee ID: {{ summary.UPDATE_EMPLOYEE_ID }}</span>
+        <span class="chip badge-action">Employee ID missing: {{ summary.UPDATE_EMPLOYEE_ID }}</span>
         <span class="chip badge-warn">Need phone update: {{ summary.NEED_PHONE_UPDATE }}</span>
-        <span class="chip badge-warn">Employee ID mismatch: {{ summary.EMPLOYEE_ID_MISMATCH }}</span>
+        <span class="chip badge-warn">Employee ID mismatch: {{ summary.EMPLOYEE_ID_MISMATCH }}
+</span>
+        <span class="chip badge-action" *ngIf="summary.employeeIdUpdatable">Employee ID can be updated: {{ summary.employeeIdUpdatable }}</span>
         <span class="chip badge-warn">Mobile used by another user: {{ summary.CONTACT_IN_USE }}</span>
         <span class="chip badge-muted">Inactive: {{ summary.INACTIVE }}</span>
         <span class="chip badge-warn">Invalid / duplicate: {{ summary.INVALID + summary.DUPLICATE_IN_SSD }}</span>
@@ -54,6 +56,7 @@
             <mat-option value="NOT_IN_SYSTEM">Not in system</mat-option>
             <mat-option value="SYNCABLE">Can be synced</mat-option>
             <mat-option value="NEEDS_ATTENTION">Needs attention (not synced)</mat-option>
+            <mat-option value="EMPLOYEE_ID_UPDATE">Employee ID missing / mismatch</mat-option>
           </mat-select>
         </mat-form-field>
         <span class="spacer"></span>
@@ -64,6 +67,9 @@
           Sync this page ({{ syncableOnPage }})
         </button>
         <button mat-raised-button color="warn" (click)="syncAllPages()">Sync all pages</button>
+        <button mat-raised-button color="accent" *ngIf="updatableOnPage > 0" (click)="updateEmployeeIdsOnPage()">
+          Update Employee IDs on page ({{ updatableOnPage }})
+        </button>
       </div>
 
       <div class="table-wrap">
@@ -118,7 +124,11 @@
           <ng-container matColumnDef="action">
             <th mat-header-cell *matHeaderCellDef>Action</th>
             <td mat-cell *matCellDef="let r">
-              <button mat-stroked-button color="primary" *ngIf="r.syncable" (click)="syncOne(r)">Sync</button>
+              <button mat-stroked-button color="primary" *ngIf="r.syncable && !r.employeeIdUpdatable" (click)="syncOne(r)">Sync</button>
+              <button mat-stroked-button color="accent" *ngIf="r.employeeIdUpdatable" (click)="updateEmployeeId(r)"
+                matTooltip="Set Employee ID {{ r.existingEmployeeId || '(blank)' }} → {{ r.mctsId }}">
+                Update Employee ID
+              </button>
             </td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
