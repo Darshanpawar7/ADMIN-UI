@@ -35,7 +35,16 @@ import { dataService } from 'src/app/core/services/dataService/data.service';
 import { ConfirmationDialogsService } from 'src/app/core/services/dialog/confirmation.service';
 
 /** Words that name a facility type, ignored when comparing names loosely. */
+/** SSD spellings of a sub-centre. */
+const TYPE_ALIASES: { [k: string]: string } = {
+  shc: 'sc',
+  msc: 'sc',
+  hsc: 'sc',
+};
+
 const TYPE_WORDS = new Set([
+  'shc',
+  'msc',
   'sc',
   'hsc',
   'phc',
@@ -75,6 +84,8 @@ interface FacilityRow {
   facilityTypeID: number | null;
   matchedFacilityID: number | null;
   matchType: 'EXACT' | 'POSSIBLE' | 'CREATED' | 'NONE';
+  /** Facility rows only: optional parent picked by the user. */
+  parentFacilityID: number | null;
   message: string;
 }
 
@@ -87,10 +98,17 @@ interface FacilityRow {
 @Component({
   selector: 'app-ssd-facility-sync',
   templateUrl: './ssd-facility-sync.component.html',
-  styleUrls: ['./ssd-facility-sync.component.css'],
+  styleUrls: [
+    '../../../activities/asha-ssd-sync/asha-ssd-sync.component.css',
+    './ssd-facility-sync.component.css',
+  ],
 })
 export class SsdFacilitySyncComponent implements OnInit {
+  /** Where the facility names come from: SSD ASHA list or SSD ANM / CHO list. */
+  source: 'ASHA' | 'ANM' = 'ASHA';
   distId = 6;
+  anmDistricts: any[] = [];
+  anmDistrictName = '';
   stateName = 'Assam';
   state: any = null;
   districts: any[] = [];
@@ -104,6 +122,17 @@ export class SsdFacilitySyncComponent implements OnInit {
   rows: FacilityRow[] = [];
   dataSource = new MatTableDataSource<FacilityRow>([]);
   filter = 'ALL';
+  search = '';
+  showBlocks = false;
+  onlyUnmapped = false;
+
+  readonly filters = [
+    { key: 'ALL', label: 'All' },
+    { key: 'MISSING', label: 'Not in system' },
+    { key: 'IN_SYSTEM', label: 'In system' },
+    { key: 'POSSIBLE', label: 'Possible match' },
+    { key: 'BLOCK_NOT_MAPPED', label: 'Block not mapped' },
+  ];
   selected = new Set<string>();
 
   /** SSD rows: { block, facility, subFacility } with ASHA counts. */
@@ -112,6 +141,18 @@ export class SsdFacilitySyncComponent implements OnInit {
   loading = false;
   creating = false;
   progress = '';
+
+  /** Table columns. */
+  columns = [
+    'select',
+    'facility',
+    'block',
+    'count',
+    'existing',
+    'type',
+    'status',
+    'action',
+  ];
 
   displayedColumns = [
     'select',
@@ -166,6 +207,10 @@ export class SsdFacilitySyncComponent implements OnInit {
       this.alertService.alert('State master not loaded yet', 'info');
       return;
     }
+    if (this.source === 'ANM') {
+      this.fetchAnm();
+      return;
+    }
     if (!this.distId || this.distId < 1) {
       this.alertService.alert('Enter the SSD district ID', 'info');
       return;
@@ -215,23 +260,7 @@ export class SsdFacilitySyncComponent implements OnInit {
               });
             }
           }
-          this.ssdUnits = units;
-          const d = this.districts.find(
-            (x: any) =>
-              this.norm(x.districtName) === this.norm(this.ssdDistrictName),
-          );
-          this.districtID = d ? d.districtID : null;
-          if (this.districtID) {
-            this.loadBlocks();
-          } else {
-            this.blocks = [];
-            this.groups = [];
-            this.buildRows();
-            this.alertService.alert(
-              `District "${this.ssdDistrictName}" from SSD is not in the district master. Select the district.`,
-              'info',
-            );
-          }
+          this.useUnits(units);
         },
         (err: any) =>
           this.alertService.alert(
@@ -239,6 +268,119 @@ export class SsdFacilitySyncComponent implements OnInit {
             'error',
           ),
       );
+  }
+
+  /** SSD units loaded: match the district, then blocks and facilities. */
+  private useUnits(units: { block: string; facility: string; sub: string }[]) {
+    this.ssdUnits = units;
+    const n = this.norm(this.ssdDistrictName);
+    const d =
+      this.districts.find((x: any) => this.norm(x.districtName) === n) ||
+      this.districts.find(
+        (x: any) =>
+          n &&
+          (this.norm(x.districtName).startsWith(n) ||
+            n.startsWith(this.norm(x.districtName))),
+      );
+    this.districtID = d ? d.districtID : null;
+    if (this.districtID) {
+      this.loadBlocks();
+    } else {
+      this.blocks = [];
+      this.groups = [];
+      this.buildRows();
+      this.alertService.alert(
+        `District "${this.ssdDistrictName}" from SSD is not in the district master. Select the district.`,
+        'info',
+      );
+    }
+  }
+
+  /** Source switched: reset, and load the ANM / CHO district list once. */
+  setSource(src: 'ASHA' | 'ANM') {
+    if (this.source === src) return;
+    this.source = src;
+    this.ssdUnits = [];
+    this.groups = [];
+    this.rows = [];
+    this.selected.clear();
+    this.ssdDistrictName = '';
+    this.applyFilter();
+    if (src === 'ANM' && this.anmDistricts.length === 0) {
+      this.loading = true;
+      this.facilityService
+        .getSsdAnmDistricts()
+        .pipe(finalize(() => (this.loading = false)))
+        .subscribe(
+          (res: any) => (this.anmDistricts = res?.data?.districts || []),
+          () =>
+            this.alertService.alert('Unable to load SSD districts', 'error'),
+        );
+    }
+  }
+
+  /** ANM / CHO list of the district: its block + facility (no sub-facility level). */
+  private fetchAnm() {
+    if (!this.anmDistrictName) {
+      this.alertService.alert('Select the district', 'info');
+      return;
+    }
+    this.loading = true;
+    this.progress = 'Reading SSD ANM / CHO list…';
+    this.selected.clear();
+    const name = this.anmDistrictName;
+    this.facilityService
+      .getSsdAnmList(name, 1, SSD_PAGE_SIZE)
+      .pipe(
+        switchMap((first: any) => {
+          if (first?.statusCode !== 200 || !first.data) {
+            throw new Error(first?.errorMessage || 'Unable to fetch SSD data');
+          }
+          const total = first.data.totalPages || 1;
+          const rest = [];
+          for (let p = 2; p <= total; p++) rest.push(p);
+          return from(rest).pipe(
+            concatMap((p) =>
+              this.facilityService.getSsdAnmList(name, p, SSD_PAGE_SIZE),
+            ),
+            toArray(),
+            map((others: any[]) => [first, ...others]),
+          );
+        }),
+        finalize(() => {
+          this.loading = false;
+          this.progress = '';
+        }),
+      )
+      .subscribe(
+        (pages: any[]) => {
+          const units: { block: string; facility: string; sub: string }[] = [];
+          for (const pg of pages) {
+            if (pg?.statusCode !== 200 || !pg.data) continue;
+            for (const r of pg.data.rows || []) {
+              units.push({
+                block: this.clean(r.bphcName),
+                facility: this.clean(r.facilityName),
+                sub: '',
+              });
+            }
+          }
+          this.ssdDistrictName = name;
+          this.useUnits(units);
+        },
+        (err: any) =>
+          this.alertService.alert(
+            err?.message || 'Unable to fetch SSD data',
+            'error',
+          ),
+      );
+  }
+
+  /** Possible parents for a facility row: facilities of its block (not itself). */
+  parentOptions(r: FacilityRow): any[] {
+    return (this.group(r)?.facilities || []).filter(
+      (f: any) => f.facilityID !== r.matchedFacilityID,
+    );
   }
 
   /** District chosen (or auto-matched): load its blocks and map SSD blocks. */
@@ -264,6 +406,8 @@ export class SsdFacilitySyncComponent implements OnInit {
               facilities: [],
             };
           });
+        this.showBlocks = this.groups.some((g) => !g.blockID);
+        this.onlyUnmapped = this.showBlocks;
         this.loadFacilities(this.groups.filter((g) => g.blockID));
       });
   }
@@ -389,6 +533,7 @@ export class SsdFacilitySyncComponent implements OnInit {
         (matched ? matched.facilityTypeID : this.guessType(name, level)),
       matchedFacilityID: matched ? matched.facilityID : null,
       matchType,
+      parentFacilityID: prev?.parentFacilityID ?? null,
       message: '',
     };
   }
@@ -477,16 +622,76 @@ export class SsdFacilitySyncComponent implements OnInit {
     return this.groups.filter((g) => !g.blockID).length;
   }
 
+  private matches(r: FacilityRow, f: string): boolean {
+    const s = this.status(r);
+    if (f === 'MISSING') return s === 'MISSING';
+    if (f === 'IN_SYSTEM') return s === 'IN_SYSTEM' || s === 'CREATED';
+    if (f === 'POSSIBLE') return s === 'POSSIBLE';
+    if (f === 'BLOCK_NOT_MAPPED') return s === 'BLOCK_NOT_MAPPED';
+    return true;
+  }
+
+  count(f: string): number {
+    return this.rows.filter((r) => this.matches(r, f)).length;
+  }
+
+  setFilter(f: string) {
+    this.filter = f;
+    this.applyFilter();
+  }
+
   applyFilter() {
-    const f = this.filter;
+    const q = (this.search || '').trim().toLowerCase();
     this.dataSource.data = this.rows.filter((r) => {
-      const s = this.status(r);
-      if (f === 'MISSING') return s === 'MISSING';
-      if (f === 'IN_SYSTEM') return s === 'IN_SYSTEM' || s === 'CREATED';
-      if (f === 'ATTENTION')
-        return s === 'POSSIBLE' || s === 'BLOCK_NOT_MAPPED';
-      return true;
+      if (!this.matches(r, this.filter)) return false;
+      if (!q) return true;
+      return [
+        r.ssdName,
+        r.ssdBlock,
+        this.blockName(r),
+        this.parentRow(r)?.ssdName,
+      ].some((v) => v && String(v).toLowerCase().includes(q));
     });
+  }
+
+  clearSearch() {
+    this.search = '';
+    this.applyFilter();
+  }
+
+  get visibleGroups(): BlockGroup[] {
+    return this.onlyUnmapped
+      ? this.groups.filter((g) => !g.blockID)
+      : this.groups;
+  }
+
+  pillClass(r: FacilityRow): string {
+    switch (this.status(r)) {
+      case 'IN_SYSTEM':
+      case 'CREATED':
+        return 'pill-ok';
+      case 'MISSING':
+        return 'pill-info';
+      case 'POSSIBLE':
+        return 'pill-warn';
+      default:
+        return 'pill-muted';
+    }
+  }
+
+  statusIcon(r: FacilityRow): string {
+    switch (this.status(r)) {
+      case 'IN_SYSTEM':
+        return 'check_circle';
+      case 'CREATED':
+        return 'task_alt';
+      case 'MISSING':
+        return 'add_business';
+      case 'POSSIBLE':
+        return 'help_outline';
+      default:
+        return 'link_off';
+    }
   }
 
   toggle(r: FacilityRow, checked: boolean) {
@@ -594,6 +799,9 @@ export class SsdFacilitySyncComponent implements OnInit {
       (t: any) => t.facilityTypeID === r.facilityTypeID,
     );
     let parentID: number | null = null;
+    if (r.level === 'FACILITY') {
+      parentID = r.parentFacilityID || null;
+    }
     if (r.level === 'SUB') {
       parentID = this.parentRow(r)?.matchedFacilityID || null;
       if (!parentID) {
@@ -647,12 +855,18 @@ export class SsdFacilitySyncComponent implements OnInit {
 
   /** Warning when the sub-facility type is not one level below its parent's type. */
   levelWarning(r: FacilityRow): string {
-    if (r.level !== 'SUB' || !r.facilityTypeID) return '';
-    const p = this.parentRow(r);
-    const parentType = p?.facilityTypeID
-      ? this.facilityTypes.find(
-          (t: any) => t.facilityTypeID === p.facilityTypeID,
-        )
+    if (!r.facilityTypeID) return '';
+    let parentTypeID: number | null = null;
+    if (r.level === 'SUB') {
+      parentTypeID = this.parentRow(r)?.facilityTypeID ?? null;
+    } else if (r.parentFacilityID) {
+      const pf = (this.group(r)?.facilities || []).find(
+        (f: any) => f.facilityID === r.parentFacilityID,
+      );
+      parentTypeID = pf ? pf.facilityTypeID : null;
+    }
+    const parentType = parentTypeID
+      ? this.facilityTypes.find((t: any) => t.facilityTypeID === parentTypeID)
       : null;
     const type = this.facilityTypes.find(
       (t: any) => t.facilityTypeID === r.facilityTypeID,
@@ -685,8 +899,12 @@ export class SsdFacilitySyncComponent implements OnInit {
   }
 
   /** Block names: "Dalgaon (Pt)" ≈ "DALGAON". */
+  /** Block names: "Dalgaon (Pt)", "Kharupetia BPHC", "Kathiatoli BPHC (Hojai)" ≈ SSD / master name. */
   private blockKey(s: any): string {
-    return this.norm(String(s || '').replace(/\(\s*pt\s*\)/i, ''));
+    return this.norm(String(s || '').replace(/\([^)]*\)/g, ''))
+      .split(' ')
+      .filter((w) => w && !['bphc', 'block', 'phc', 'chc', 'pt'].includes(w))
+      .join(' ');
   }
 
   /** Name without facility-type words: "SIPAJHAR BPHC" → "sipajhar". */
@@ -703,7 +921,9 @@ export class SsdFacilitySyncComponent implements OnInit {
 
   /** Facility type from the words in the SSD name (SC, PHC, MPHC, BPHC, CHC …). */
   private guessType(name: string, level: 'FACILITY' | 'SUB'): number | null {
-    const words = this.norm(name).split(' ');
+    const words = this.norm(name)
+      .split(' ')
+      .map((w) => TYPE_ALIASES[w] || w);
     const typeWords = (t: any) =>
       new Set(
         [this.norm(t.facilityTypeCode), this.norm(t.facilityTypeName)]
