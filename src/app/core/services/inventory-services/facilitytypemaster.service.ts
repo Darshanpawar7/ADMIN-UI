@@ -180,6 +180,21 @@ export class FacilityMasterService {
     return this.http.get(environment.getSsdAshaListUrl, { params });
   }
 
+  /** SSD ANM / CHO districts (with counts), for SSD Facility Sync. */
+  getSsdAnmDistricts() {
+    return this.http.get(environment.getSsdAnmDistrictsUrl);
+  }
+
+  /** SSD ANM / CHO list of a district page (block / facility), for SSD Facility Sync. */
+  getSsdAnmList(districtName: string, page: number, limit: number) {
+    const params = new HttpParams()
+      .set('districtName', districtName)
+      .set('designation', 'ALL')
+      .set('page', String(page))
+      .set('limit', String(limit));
+    return this.http.get(environment.getSsdAnmListUrl, { params });
+  }
+
   getFacilityTypesByState(stateID: number) {
     return this.http.post(environment.get_FacilityTypesByState_Url, {
       stateID: stateID,

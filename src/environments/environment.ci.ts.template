@@ -530,6 +530,9 @@ export const environment = {
   getXMLDataUploadUrl: `${adminBaseUrl}bulkRegistration`,
   getSsdAshaListUrl: `${adminBaseUrl}ssd/asha/list`,
   syncSsdAshaUrl: `${adminBaseUrl}ssd/asha/sync`,
+  getSsdAnmDistrictsUrl: `${adminBaseUrl}ssd/anm/districts`,
+  getSsdAnmListUrl: `${adminBaseUrl}ssd/anm/list`,
+  syncSsdAnmUrl: `${adminBaseUrl}ssd/anm/sync`,
     getDataUploadErrorExcel: `${adminBaseUrl}download-error-sheet`,
   signatureStatus: `${adminBaseUrl}signature1/activateOrdeActivateSignature`,
 

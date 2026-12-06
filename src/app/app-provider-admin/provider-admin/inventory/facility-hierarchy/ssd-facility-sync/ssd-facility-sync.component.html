@@ -1,154 +1,260 @@
-<div class="container-fluid">
-  <div class="row">
-    <div class="col-xs-12 col-sm-12 m-t-15">
-      <h4>SSD Facility Sync</h4>
-      <p class="hint">
-        Reads the ASHA list of a district from the SSD portal and checks its
-        Block → Health Facility → Sub-facility against the facility master
-        ({{ stateName }}). Missing facilities can be created here.
-      </p>
-    </div>
-
-    <div class="overlay" *ngIf="loading || creating">
-      <div class="overlay-content">
-        <mat-spinner></mat-spinner>
-        <div class="m-t-10">{{ progress || 'Please wait…' }}</div>
+<div class="ssd-page">
+  <!-- Header -->
+  <div class="page-head">
+    <div class="head-left">
+      <div class="head-icon"><mat-icon>domain_add</mat-icon></div>
+      <div>
+        <h3 class="title">SSD Facility Sync</h3>
+        <p class="subtitle">
+          Check SSD facilities and sub-centres against the {{ stateName }} facility master and create the missing ones
+          before syncing users.
+        </p>
       </div>
     </div>
+  </div>
 
-    <div class="col-xs-12 col-sm-12 filter-row">
-      <mat-form-field appearance="outline" class="field-sm">
-        <mat-label>SSD District ID</mat-label>
-        <input matInput type="number" min="1" [(ngModel)]="distId" name="distId" (keyup.enter)="fetch()" />
-      </mat-form-field>
-      <button mat-raised-button color="primary" class="mat_blue" (click)="fetch()">Fetch from SSD</button>
-      <mat-form-field appearance="outline" class="field-md" *ngIf="ssdDistrictName">
-        <mat-label>District (SSD: {{ ssdDistrictName }})</mat-label>
-        <mat-select [(ngModel)]="districtID" name="districtID" (selectionChange)="loadBlocks()">
-          <mat-option *ngFor="let d of districts" [value]="d.districtID">{{ d.districtName }}</mat-option>
-        </mat-select>
-      </mat-form-field>
+  <!-- Source + fetch -->
+  <div class="ssd-card fetch-card">
+    <div class="fetch-row">
+      <div class="field">
+        <label>Source</label>
+        <div class="seg">
+          <button [class.active]="source === 'ASHA'" (click)="setSource('ASHA')"><mat-icon>groups</mat-icon> ASHA list</button>
+          <button [class.active]="source === 'ANM'" (click)="setSource('ANM')"><mat-icon>medical_services</mat-icon> ANM / CHO list</button>
+        </div>
+      </div>
+      <div class="field" *ngIf="source === 'ASHA'">
+        <label>SSD District ID</label>
+        <input type="number" min="1" [(ngModel)]="distId" name="distId" placeholder="e.g. 6" (keyup.enter)="fetch()" />
+      </div>
+      <div class="field" *ngIf="source === 'ANM'">
+        <label>SSD District</label>
+        <select class="wide" [(ngModel)]="anmDistrictName" name="anmDistrictName">
+          <option value="" disabled>Select district</option>
+          <option *ngFor="let d of anmDistricts" [value]="d.districtName">{{ d.districtName }} ({{ d.total }})</option>
+        </select>
+      </div>
+      <button mat-flat-button class="btn-primary" (click)="fetch()" [disabled]="loading || creating">
+        <mat-icon>cloud_download</mat-icon> Fetch from SSD
+      </button>
+      <span class="spacer"></span>
+      <div class="field" *ngIf="ssdDistrictName">
+        <label>AMRIT district (SSD: {{ ssdDistrictName }})</label>
+        <select class="wide" [(ngModel)]="districtID" name="districtID" (change)="loadBlocks()">
+          <option [ngValue]="null" disabled>Select district</option>
+          <option *ngFor="let d of districts" [ngValue]="d.districtID">{{ d.districtName }}</option>
+        </select>
+      </div>
     </div>
+    <div class="progress-text" *ngIf="progress"><mat-icon class="tiny">hourglass_top</mat-icon> {{ progress }}</div>
+    <mat-progress-bar *ngIf="loading || creating" mode="indeterminate" class="bar"></mat-progress-bar>
+  </div>
 
-    <div class="col-xs-12 col-sm-12" *ngIf="groups.length > 0">
-      <h5>Block mapping <small *ngIf="unmappedBlocks > 0" class="warn-text">({{ unmappedBlocks }} SSD block(s) not mapped)</small></h5>
+  <!-- Empty state -->
+  <div class="ssd-card empty" *ngIf="rows.length === 0 && groups.length === 0 && !loading">
+    <mat-icon>apartment</mat-icon>
+    <div class="empty-title">No data yet</div>
+    <div class="empty-text">Choose the source and district, then click <b>Fetch from SSD</b>.</div>
+  </div>
+
+  <!-- Block mapping -->
+  <div class="ssd-card block-card" *ngIf="groups.length > 0">
+    <div class="block-head" (click)="showBlocks = !showBlocks">
+      <span class="kpi-icon k-blue sm"><mat-icon>map</mat-icon></span>
+      <div class="block-title">
+        <div class="name">Block mapping</div>
+        <div class="muted small">
+          {{ groups.length - unmappedBlocks }} of {{ groups.length }} SSD blocks mapped to AMRIT blocks
+        </div>
+      </div>
+      <span class="pill pill-warn" *ngIf="unmappedBlocks > 0"><mat-icon>link_off</mat-icon>{{ unmappedBlocks }} not mapped</span>
+      <span class="pill pill-ok" *ngIf="unmappedBlocks === 0"><mat-icon>check_circle</mat-icon>All mapped</span>
+      <span class="spacer"></span>
+      <mat-icon class="chev">{{ showBlocks ? 'expand_less' : 'expand_more' }}</mat-icon>
+    </div>
+    <div class="block-body" *ngIf="showBlocks">
+      <label class="only-unmapped">
+        <input type="checkbox" [(ngModel)]="onlyUnmapped" name="onlyUnmapped" /> Show only not mapped
+      </label>
       <div class="block-grid">
-        <div class="block-item" *ngFor="let g of groups">
-          <span class="ssd-block">{{ g.ssdBlock }}</span>
-          <mat-form-field appearance="outline" class="field-sm">
-            <mat-label>AMRIT block</mat-label>
-            <mat-select [(ngModel)]="g.blockID" [name]="'blk_' + g.ssdBlock" (selectionChange)="onBlockChange(g)">
-              <mat-option [value]="null">-- Not mapped --</mat-option>
-              <mat-option *ngFor="let b of blocks" [value]="b.blockID">{{ b.blockName }}</mat-option>
-            </mat-select>
-          </mat-form-field>
+        <div class="block-item" *ngFor="let g of visibleGroups" [class.unmapped]="!g.blockID">
+          <div class="block-ssd">
+            <mat-icon class="tiny">{{ g.blockID ? 'check_circle' : 'error_outline' }}</mat-icon>
+            <span>{{ g.ssdBlock }}</span>
+          </div>
+          <mat-icon class="tiny arrow-r">arrow_forward</mat-icon>
+          <select [(ngModel)]="g.blockID" [name]="'blk_' + g.ssdBlock" (change)="onBlockChange(g)">
+            <option [ngValue]="null">— Not mapped —</option>
+            <option *ngFor="let b of blocks" [ngValue]="b.blockID">{{ b.blockName }}</option>
+          </select>
         </div>
       </div>
     </div>
+  </div>
 
-    <div class="col-xs-12 col-sm-12" *ngIf="rows.length > 0">
-      <div class="summary">
-        <span class="chip">Facilities: {{ summary.facilities }}</span>
-        <span class="chip">Sub-facilities: {{ summary.subs }}</span>
-        <span class="chip badge-ok">In system: {{ summary.IN_SYSTEM }}</span>
-        <span class="chip badge-ok" *ngIf="summary.CREATED">Created: {{ summary.CREATED }}</span>
-        <span class="chip badge-action">Not in system: {{ summary.MISSING }}</span>
-        <span class="chip badge-warn">Possible match: {{ summary.POSSIBLE }}</span>
-        <span class="chip badge-warn">Block not mapped: {{ summary.BLOCK_NOT_MAPPED }}</span>
+  <ng-container *ngIf="rows.length > 0">
+    <!-- KPIs -->
+    <div class="kpis">
+      <div class="kpi static">
+        <span class="kpi-icon k-grey"><mat-icon>account_tree</mat-icon></span>
+        <span class="kpi-body"><span class="kpi-value">{{ summary.facilities }}<small *ngIf="summary.subs"> + {{ summary.subs }}</small></span>
+          <span class="kpi-label">Facilities{{ summary.subs ? ' + sub-facilities' : '' }} in SSD</span></span>
+      </div>
+      <button class="kpi" [class.active]="filter === 'IN_SYSTEM'" (click)="setFilter('IN_SYSTEM')">
+        <span class="kpi-icon k-green"><mat-icon>verified</mat-icon></span>
+        <span class="kpi-body"><span class="kpi-value">{{ summary.IN_SYSTEM + summary.CREATED }}</span><span class="kpi-label">In facility master</span></span>
+      </button>
+      <button class="kpi" [class.active]="filter === 'MISSING'" (click)="setFilter('MISSING')">
+        <span class="kpi-icon k-blue"><mat-icon>add_business</mat-icon></span>
+        <span class="kpi-body"><span class="kpi-value">{{ summary.MISSING }}</span><span class="kpi-label">Not in system</span></span>
+      </button>
+      <button class="kpi" [class.active]="filter === 'POSSIBLE'" (click)="setFilter('POSSIBLE')">
+        <span class="kpi-icon k-amber"><mat-icon>help_outline</mat-icon></span>
+        <span class="kpi-body"><span class="kpi-value">{{ summary.POSSIBLE }}</span><span class="kpi-label">Possible match</span></span>
+      </button>
+      <button class="kpi" [class.active]="filter === 'BLOCK_NOT_MAPPED'" (click)="setFilter('BLOCK_NOT_MAPPED'); showBlocks = true">
+        <span class="kpi-icon k-violet"><mat-icon>link_off</mat-icon></span>
+        <span class="kpi-body"><span class="kpi-value">{{ summary.BLOCK_NOT_MAPPED }}</span><span class="kpi-label">Block not mapped</span></span>
+      </button>
+    </div>
+
+    <!-- Table -->
+    <div class="ssd-card table-card">
+      <div class="toolbar">
+        <div class="tabs">
+          <button *ngFor="let f of filters" class="tab" [class.active]="filter === f.key" (click)="setFilter(f.key)">
+            {{ f.label }} <span class="tab-count">{{ count(f.key) }}</span>
+          </button>
+        </div>
+        <div class="search">
+          <mat-icon>search</mat-icon>
+          <input [(ngModel)]="search" name="search" placeholder="Search facility or block" (input)="applyFilter()" />
+          <mat-icon class="clear" *ngIf="search" (click)="clearSearch()">close</mat-icon>
+        </div>
       </div>
 
-      <div class="actions-row">
-        <mat-form-field appearance="outline" class="field-md">
-          <mat-label>Show</mat-label>
-          <mat-select [(ngModel)]="filter" name="filter" (selectionChange)="applyFilter()">
-            <mat-option value="ALL">All</mat-option>
-            <mat-option value="MISSING">Not in system</mat-option>
-            <mat-option value="IN_SYSTEM">In system</mat-option>
-            <mat-option value="ATTENTION">Needs attention</mat-option>
-          </mat-select>
-        </mat-form-field>
+      <div class="actionbar">
+        <span class="selection" *ngIf="selected.size > 0"><mat-icon>check_box</mat-icon> {{ selected.size }} selected</span>
+        <span class="muted small" *ngIf="selected.size === 0">Missing sub-facilities create their facility first, then themselves under it.</span>
         <span class="spacer"></span>
-        <button mat-raised-button color="primary" class="mat_blue" [disabled]="selected.size === 0" (click)="createSelected()">
-          Create selected ({{ selected.size }})
+        <button mat-stroked-button class="btn-ghost" [disabled]="selected.size === 0 || creating" (click)="createSelected()">
+          <mat-icon>done_all</mat-icon> Create selected
         </button>
-        <button mat-raised-button color="warn" [disabled]="missingCount === 0" (click)="createAllMissing()">
-          Create all missing ({{ missingCount }})
+        <button mat-flat-button class="btn-primary" [disabled]="missingCount === 0 || creating" (click)="createAllMissing()">
+          <mat-icon>add_business</mat-icon> Create all missing <span class="count-chip">{{ missingCount }}</span>
         </button>
       </div>
 
       <div class="table-wrap">
-        <table mat-table [dataSource]="dataSource" class="mat-elevation-z2 full-width">
+        <table mat-table [dataSource]="dataSource" class="ssd-table">
           <ng-container matColumnDef="select">
-            <th mat-header-cell *matHeaderCellDef>
-              <mat-checkbox [checked]="allSelected()" (change)="toggleAll($event.checked)"></mat-checkbox>
+            <th mat-header-cell *matHeaderCellDef class="col-select">
+              <mat-checkbox color="primary" [checked]="allSelected()" (change)="toggleAll($event.checked)"></mat-checkbox>
             </th>
-            <td mat-cell *matCellDef="let r">
-              <mat-checkbox *ngIf="canCreate(r)" [checked]="selected.has(r.key)" (change)="toggle(r, $event.checked)"></mat-checkbox>
+            <td mat-cell *matCellDef="let r" class="col-select">
+              <mat-checkbox color="primary" *ngIf="canCreate(r)" [checked]="selected.has(r.key)" (change)="toggle(r, $event.checked)"></mat-checkbox>
             </td>
           </ng-container>
-          <ng-container matColumnDef="level">
-            <th mat-header-cell *matHeaderCellDef>Level</th>
-            <td mat-cell *matCellDef="let r">{{ r.level === 'FACILITY' ? 'Facility' : 'Sub-facility' }}</td>
+
+          <ng-container matColumnDef="facility">
+            <th mat-header-cell *matHeaderCellDef>Facility</th>
+            <td mat-cell *matCellDef="let r">
+              <div class="fac" [class.sub]="r.level === 'SUB'">
+                <div class="fac-icon" [class.sub]="r.level === 'SUB'">
+                  <mat-icon>{{ r.level === 'SUB' ? 'home_work' : 'local_hospital' }}</mat-icon>
+                </div>
+                <div>
+                  <div class="name">{{ r.ssdName }}</div>
+                  <div class="meta">
+                    <span class="lvl" [class.sub]="r.level === 'SUB'">{{ r.level === 'SUB' ? 'Sub-facility' : 'Facility' }}</span>
+                    <span *ngIf="r.level === 'SUB'">under {{ parentRow(r)?.ssdName }}</span>
+                  </div>
+                </div>
+              </div>
+            </td>
           </ng-container>
+
           <ng-container matColumnDef="block">
             <th mat-header-cell *matHeaderCellDef>Block</th>
-            <td mat-cell *matCellDef="let r">{{ r.ssdBlock }}<br /><small>{{ blockName(r) || 'not mapped' }}</small></td>
-          </ng-container>
-          <ng-container matColumnDef="ssdName">
-            <th mat-header-cell *matHeaderCellDef>SSD Name</th>
-            <td mat-cell *matCellDef="let r" [class.sub-name]="r.level === 'SUB'">
-              {{ r.ssdName }}
-              <div *ngIf="r.level === 'SUB'"><small>under {{ parentRow(r)?.ssdName }}</small></div>
+            <td mat-cell *matCellDef="let r">
+              <div class="loc-fac">{{ blockName(r) || '—' }}</div>
+              <div class="loc-sub">SSD: {{ r.ssdBlock }}</div>
             </td>
           </ng-container>
-          <ng-container matColumnDef="ashaCount">
-            <th mat-header-cell *matHeaderCellDef>ASHAs</th>
-            <td mat-cell *matCellDef="let r">{{ r.ashaCount }}</td>
+
+          <ng-container matColumnDef="count">
+            <th mat-header-cell *matHeaderCellDef class="col-num">{{ source === 'ANM' ? 'ANM / CHO' : 'ASHAs' }}</th>
+            <td mat-cell *matCellDef="let r" class="col-num"><span class="count-badge">{{ r.ashaCount }}</span></td>
           </ng-container>
+
           <ng-container matColumnDef="existing">
-            <th mat-header-cell *matHeaderCellDef>Facility in System</th>
+            <th mat-header-cell *matHeaderCellDef>In Facility Master</th>
             <td mat-cell *matCellDef="let r">
-              <mat-form-field appearance="outline" class="cell-field" *ngIf="group(r)?.blockID && r.matchType !== 'CREATED'">
-                <mat-select [(ngModel)]="r.matchedFacilityID" [name]="'ex_' + r.key" (selectionChange)="onExistingChange(r); applyFilter()">
-                  <mat-option [value]="null">-- Not in system (create) --</mat-option>
-                  <mat-option *ngFor="let f of group(r)?.facilities" [value]="f.facilityID">{{ f.facilityName }}</mat-option>
-                </mat-select>
-              </mat-form-field>
-              <span *ngIf="r.matchType === 'CREATED'">{{ r.ssdName }}</span>
+              <select class="cell-select" *ngIf="group(r)?.blockID && r.matchType !== 'CREATED'"
+                [(ngModel)]="r.matchedFacilityID" [name]="'ex_' + r.key" (change)="onExistingChange(r); applyFilter()">
+                <option [ngValue]="null">— Not in system (create) —</option>
+                <option *ngFor="let f of group(r)?.facilities" [ngValue]="f.facilityID">{{ f.facilityName }}</option>
+              </select>
+              <span class="mono new-id" *ngIf="r.matchType === 'CREATED'">{{ r.ssdName }}</span>
+              <span class="muted small" *ngIf="!group(r)?.blockID">Map the block first</span>
             </td>
           </ng-container>
-          <ng-container matColumnDef="facilityType">
-            <th mat-header-cell *matHeaderCellDef>Facility Type</th>
+
+          <ng-container matColumnDef="type">
+            <th mat-header-cell *matHeaderCellDef>Type / Parent</th>
             <td mat-cell *matCellDef="let r">
-              <mat-form-field appearance="outline" class="cell-field" *ngIf="canCreate(r)">
-                <mat-select [(ngModel)]="r.facilityTypeID" [name]="'ft_' + r.key" placeholder="Select type">
-                  <mat-option *ngFor="let t of facilityTypes" [value]="t.facilityTypeID">
-                    {{ t.facilityTypeName }} ({{ t.ruralUrban }}, L{{ t.levelValue }})
-                  </mat-option>
-                </mat-select>
-              </mat-form-field>
-              <span *ngIf="!canCreate(r)">{{ typeName(r.facilityTypeID) }}</span>
-              <div class="warn-text" *ngIf="levelWarning(r)"><small>{{ levelWarning(r) }}</small></div>
+              <ng-container *ngIf="canCreate(r); else typeText">
+                <select class="cell-select" [class.need]="!r.facilityTypeID" [(ngModel)]="r.facilityTypeID" [name]="'ft_' + r.key">
+                  <option [ngValue]="null" disabled>Select type</option>
+                  <option *ngFor="let t of facilityTypes" [ngValue]="t.facilityTypeID">
+                    {{ t.facilityTypeName }} · {{ t.ruralUrban }} · L{{ t.levelValue }}
+                  </option>
+                </select>
+                <select class="cell-select mt" *ngIf="r.level === 'FACILITY'" [(ngModel)]="r.parentFacilityID" [name]="'pf_' + r.key">
+                  <option [ngValue]="null">No parent</option>
+                  <option *ngFor="let f of parentOptions(r)" [ngValue]="f.facilityID">Under {{ f.facilityName }}</option>
+                </select>
+              </ng-container>
+              <ng-template #typeText><span class="small">{{ typeName(r.facilityTypeID) || '—' }}</span></ng-template>
+              <div class="warn-line" *ngIf="levelWarning(r)"><mat-icon class="tiny">warning_amber</mat-icon> {{ levelWarning(r) }}</div>
             </td>
           </ng-container>
+
           <ng-container matColumnDef="status">
             <th mat-header-cell *matHeaderCellDef>Status</th>
-            <td mat-cell *matCellDef="let r">
-              <span class="badge {{ badgeClass(status(r)) }}">{{ statusLabels[status(r)] }}</span>
-              <div *ngIf="r.message"><small>{{ r.message }}</small></div>
+            <td mat-cell *matCellDef="let r" class="col-status">
+              <span class="pill {{ pillClass(r) }}"><mat-icon>{{ statusIcon(r) }}</mat-icon>{{ statusLabels[status(r)] }}</span>
+              <div class="message" *ngIf="r.message" [matTooltip]="r.message">{{ r.message }}</div>
             </td>
           </ng-container>
+
           <ng-container matColumnDef="action">
-            <th mat-header-cell *matHeaderCellDef>Action</th>
-            <td mat-cell *matCellDef="let r">
-              <button mat-stroked-button color="primary" *ngIf="canCreate(r)" (click)="createOne(r)">Create</button>
+            <th mat-header-cell *matHeaderCellDef class="col-action">Action</th>
+            <td mat-cell *matCellDef="let r" class="col-action">
+              <button mat-flat-button class="btn-sm btn-primary" *ngIf="canCreate(r)" [disabled]="creating" (click)="createOne(r)">
+                <mat-icon>add</mat-icon> Create
+              </button>
+              <mat-icon class="done" *ngIf="status(r) === 'IN_SYSTEM' || status(r) === 'CREATED'">check_circle</mat-icon>
             </td>
           </ng-container>
-          <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+
+          <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns" [class.row-selected]="selected.has(row.key)" [class.row-sub]="row.level === 'SUB'"></tr>
         </table>
-        <div class="no-data" *ngIf="dataSource.data.length === 0"><strong>No Records Found</strong></div>
+        <div class="no-data" *ngIf="dataSource.data.length === 0">
+          <mat-icon>search_off</mat-icon>
+          <div>Nothing matches this filter{{ search ? ' and search' : '' }}.</div>
+        </div>
       </div>
+      <div class="pager"><span class="muted">{{ dataSource.data.length }} of {{ rows.length }} rows</span></div>
+    </div>
+  </ng-container>
+
+  <div class="overlay" *ngIf="creating">
+    <div class="overlay-card">
+      <mat-spinner diameter="44"></mat-spinner>
+      <div class="overlay-title">Creating facilities…</div>
+      <div class="muted small">{{ progress }}</div>
     </div>
   </div>
 </div>

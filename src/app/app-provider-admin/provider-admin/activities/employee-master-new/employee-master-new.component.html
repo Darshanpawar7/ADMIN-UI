@@ -201,6 +201,17 @@
           <button
             mat-raised-button
             color="primary"
+            class="pull-right mat_blue"
+            (click)="openAnmSync()"
+            style="margin-left: 10px"
+          >
+            Sync ANM / CHO
+          </button>
+        </div>
+        <div>
+          <button
+            mat-raised-button
+            color="primary"
             class="pull-right mat_blue ms-3"
             (click)="showForm()"
           >
@@ -1231,6 +1242,9 @@
   </div>
   <div *ngIf="employeeMasterUpload">
     <app-employee-master-bulk-upload (closeUpload)="closeBulkUpload()"></app-employee-master-bulk-upload>
+  </div>
+  <div *ngIf="anmSsdSync">
+    <app-anm-ssd-sync (closeSync)="closeAnmSync($event)"></app-anm-ssd-sync>
   </div>
   <div *ngIf="ashaSsdSync">
     <app-asha-ssd-sync (closeSync)="closeAshaSync($event)"></app-asha-ssd-sync>
