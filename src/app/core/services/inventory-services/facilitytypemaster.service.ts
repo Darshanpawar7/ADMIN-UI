@@ -195,6 +195,37 @@ export class FacilityMasterService {
     return this.http.get(environment.getSsdAnmListUrl, { params });
   }
 
+  /* ---- SSD work location mapping ---- */
+
+  /** Service lines of the admin (same API as Work Location Mapping). */
+  getSsdMapServices(userID: any) {
+    return this.http.post(environment.get_Service_Url_new, { userID: userID });
+  }
+
+  /** States (with providerServiceMapID) of a service line. */
+  getSsdMapStates(userID: any, serviceID: any, isNational: any) {
+    return this.http.post(environment.get_State_Url_new, {
+      userID: userID,
+      serviceID: serviceID,
+      isNational: isNational,
+    });
+  }
+
+  /** Roles of a service line (providerServiceMapID). */
+  getSsdMapRoles(providerServiceMapID: any) {
+    return this.http.post(environment.get_Roles_Url, {
+      providerServiceMapID: providerServiceMapID,
+    });
+  }
+
+  previewSsdMapping(body: any) {
+    return this.http.post(environment.previewSsdMappingUrl, body);
+  }
+
+  applySsdMapping(body: any) {
+    return this.http.post(environment.applySsdMappingUrl, body);
+  }
+
   getFacilityTypesByState(stateID: number) {
     return this.http.post(environment.get_FacilityTypesByState_Url, {
       stateID: stateID,

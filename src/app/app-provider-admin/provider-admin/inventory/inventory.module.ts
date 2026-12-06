@@ -29,6 +29,7 @@ import { MasterTypeCreationComponent } from './facility-hierarchy/master-type-cr
 import { FacilityCreationComponent } from './facility-hierarchy/facility-creation/facility-creation.component';
 import { ItemToFacilityMappingComponent } from './item-to-facility-mapping/item-to-facility-mapping.component';
 import { SsdFacilitySyncComponent } from './facility-hierarchy/ssd-facility-sync/ssd-facility-sync.component';
+import { SsdMappingComponent } from './facility-hierarchy/ssd-mapping/ssd-mapping.component';
 
 @NgModule({
   declarations: [
@@ -54,6 +55,7 @@ import { SsdFacilitySyncComponent } from './facility-hierarchy/ssd-facility-sync
     FacilityCreationComponent,
     ItemToFacilityMappingComponent,
     SsdFacilitySyncComponent,
+    SsdMappingComponent,
   ],
   imports: [
     CommonModule,
@@ -87,6 +89,7 @@ import { SsdFacilitySyncComponent } from './facility-hierarchy/ssd-facility-sync
     FacilityCreationComponent,
     ItemToFacilityMappingComponent,
     SsdFacilitySyncComponent,
+    SsdMappingComponent,
   ],
 })
 export class InventoryModule {}

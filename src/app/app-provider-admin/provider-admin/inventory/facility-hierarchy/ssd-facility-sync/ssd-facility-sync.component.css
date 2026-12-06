@@ -46,3 +46,38 @@
 .lvl { white-space: nowrap; margin-right: 4px; }
 .fac .meta { flex-wrap: wrap; row-gap: 2px; }
 .fac .name { max-width: 260px; }
+
+/* villages */
+.vill-btn { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px dashed #cbd5e1;
+  background: #fff; color: var(--ink-2); font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.vill-btn:hover { border-color: var(--brand); color: var(--brand); }
+.vill-btn.has { border-style: solid; border-color: #c7dcf7; background: var(--brand-soft); color: var(--brand); }
+.vill-src { padding: 0 5px; border-radius: 5px; background: #fff; font-size: 10px; font-weight: 700; color: var(--violet); }
+.vill-main { margin-top: 3px; font-size: 11px; color: var(--ink-2); max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vill-dialog { width: min(640px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: #fff; border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3); overflow: hidden; }
+.vill-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+.vill-title { flex: 1; min-width: 0; }
+.vill-title .name { font-weight: 600; font-size: 15px; }
+.vill-ssd { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 12px 18px 0; padding: 8px 12px; border-radius: 10px;
+  background: var(--violet-soft); color: #4c1d95; font-size: 12px; }
+.vill-tools { display: flex; align-items: center; gap: 10px; padding: 12px 18px; }
+.vill-tools .search { margin: 0; flex: 1; min-width: 0; }
+.sel-count { font-size: 12px; font-weight: 600; color: var(--brand); white-space: nowrap; }
+.link { border: none; background: none; color: var(--brand); font-size: 12px; font-weight: 600; cursor: pointer; padding: 0 4px; }
+.vill-list { flex: 1; overflow: auto; padding: 0 10px 8px; min-height: 200px; }
+.vill-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+.vill-item:hover { background: #f6f9fe; }
+.vill-item.sel { background: #eef5ff; }
+.vill-item.dis { opacity: 0.55; cursor: not-allowed; }
+.vill-item .chk { color: #94a3b8; }
+.vill-item.sel .chk { color: var(--brand); }
+.vill-name { flex: 1; font-size: 13px; }
+.pin { margin-left: 6px; font-size: 11px; color: var(--ink-3); }
+.tag { padding: 1px 7px; border-radius: 6px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.tag-ssd { background: var(--violet-soft); color: var(--violet); }
+.tag-used { background: #eef1f5; color: #64748b; }
+.star { border: none; background: none; cursor: pointer; color: #cbd5e1; display: grid; place-items: center; padding: 0; }
+.star.on { color: #f59e0b; }
+.pad { padding: 12px; }
+.vill-foot { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--line); background: #fcfdfe; }

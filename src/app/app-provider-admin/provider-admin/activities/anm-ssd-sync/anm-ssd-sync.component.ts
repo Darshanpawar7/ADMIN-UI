@@ -27,7 +27,8 @@ import { ConfirmationDialogsService } from 'src/app/core/services/dialog/confirm
 
 /**
  * Sync ANM / CHO from the Assam SSD portal into m_User.
- * The SSD list has no mobile number: emp_id is the username and Employee ID.
+ * username = contact number = SSD phone, Employee ID = emp_id. While the SSD list
+ * has no phone, such ANMs / CHOs are only matched (by Employee ID), not created.
  * ANM types → designation ANM, Community Health Officer → CHO.
  */
 @Component({
@@ -84,6 +85,7 @@ export class AnmSsdSyncComponent implements OnInit {
     { key: 'SYNCABLE', label: 'Ready to create' },
     { key: 'EMPLOYEE_ID_UPDATE', label: 'Employee ID update' },
     { key: 'NAME_MATCH', label: 'Same name found' },
+    { key: 'NO_PHONE', label: 'Phone missing' },
     { key: 'NEEDS_ATTENTION', label: 'Needs attention' },
   ];
 
@@ -95,6 +97,10 @@ export class AnmSsdSyncComponent implements OnInit {
     DUPLICATE_EMPLOYEE_ID: 'Duplicate Employee ID',
     UNKNOWN_DESIGNATION: 'Not ANM / CHO',
     INVALID: 'Invalid SSD data',
+    NO_PHONE: 'Phone not in SSD list',
+    NEED_PHONE_UPDATE: 'Need to update phone number',
+    CONTACT_IN_USE: 'Phone used by another user',
+    DUPLICATE_PHONE: 'Duplicate phone in SSD',
   };
 
   constructor(
@@ -178,8 +184,12 @@ export class AnmSsdSyncComponent implements OnInit {
     if (f === 'EMPLOYEE_ID_UPDATE')
       return r.matchStatus === 'UPDATE_EMPLOYEE_ID';
     if (f === 'NAME_MATCH') return r.matchStatus === 'NAME_MATCH';
+    if (f === 'NO_PHONE') return r.matchStatus === 'NO_PHONE';
     if (f === 'NEEDS_ATTENTION')
       return (
+        r.matchStatus === 'NEED_PHONE_UPDATE' ||
+        r.matchStatus === 'CONTACT_IN_USE' ||
+        r.matchStatus === 'DUPLICATE_PHONE' ||
         r.matchStatus === 'DUPLICATE_EMPLOYEE_ID' ||
         r.matchStatus === 'UNKNOWN_DESIGNATION' ||
         r.matchStatus === 'INVALID'
@@ -203,6 +213,7 @@ export class AnmSsdSyncComponent implements OnInit {
       if (!q) return true;
       return [
         r.empId,
+        r.mobile,
         r.name,
         r.ssdDesignation,
         r.existingUserName,
@@ -255,7 +266,7 @@ export class AnmSsdSyncComponent implements OnInit {
   createOne(row: any) {
     this.runSync(
       { empIds: [row.empId] },
-      `Create ${row.designation} ${row.name} with username ${row.empId}?`,
+      `Create ${row.designation} ${row.name} with username ${row.mobile} (Employee ID ${row.empId})?`,
     );
   }
 
@@ -312,7 +323,7 @@ export class AnmSsdSyncComponent implements OnInit {
   createAnyway(row: any) {
     this.runSync(
       { empIds: [row.empId], forceCreate: true },
-      `A ${row.designation} with the same name already exists. Create ${row.name} as a new user (username ${row.empId}) anyway?`,
+      `A ${row.designation} with the same name already exists. Create ${row.name} as a new user (username ${row.mobile}) anyway?`,
     );
   }
 
@@ -368,7 +379,12 @@ export class AnmSsdSyncComponent implements OnInit {
       case 'UPDATE_EMPLOYEE_ID':
         return r.employeeIdUpdatable ? 'pill-violet' : 'pill-warn';
       case 'NAME_MATCH':
+      case 'NEED_PHONE_UPDATE':
+      case 'CONTACT_IN_USE':
+      case 'DUPLICATE_PHONE':
         return 'pill-warn';
+      case 'NO_PHONE':
+        return 'pill-muted';
       default:
         return 'pill-muted';
     }
@@ -384,6 +400,10 @@ export class AnmSsdSyncComponent implements OnInit {
         return 'badge';
       case 'NAME_MATCH':
         return 'people_alt';
+      case 'NO_PHONE':
+        return 'phone_disabled';
+      case 'NEED_PHONE_UPDATE':
+        return 'phone_forwarded';
       default:
         return 'error_outline';
     }

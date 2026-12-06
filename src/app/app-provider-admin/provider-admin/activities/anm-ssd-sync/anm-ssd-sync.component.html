@@ -5,7 +5,7 @@
       <div>
         <h3 class="title">Sync ANM / CHO from SSD Portal</h3>
         <p class="subtitle">
-          ANM → designation ANM, Community Health Officer → CHO. Username and Employee ID = SSD emp_id.
+          ANM → designation ANM, Community Health Officer → CHO. Username = contact no = SSD phone, Employee ID = emp_id.
         </p>
       </div>
     </div>
@@ -87,6 +87,10 @@
         <span class="kpi-icon k-amber"><mat-icon>people_alt</mat-icon></span>
         <span class="kpi-body"><span class="kpi-value">{{ summary.NAME_MATCH }}</span><span class="kpi-label">Same name found</span></span>
       </button>
+      <button class="kpi" [class.active]="filter === 'NO_PHONE'" (click)="setFilter('NO_PHONE')">
+        <span class="kpi-icon k-grey"><mat-icon>phone_disabled</mat-icon></span>
+        <span class="kpi-body"><span class="kpi-value">{{ summary.NO_PHONE || 0 }}</span><span class="kpi-label">Phone not in SSD list</span></span>
+      </button>
       <button class="kpi" [class.active]="filter === 'NEEDS_ATTENTION'" (click)="setFilter('NEEDS_ATTENTION')">
         <span class="kpi-icon k-grey"><mat-icon>report_problem</mat-icon></span>
         <span class="kpi-body"><span class="kpi-value">{{ count('NEEDS_ATTENTION') }}</span><span class="kpi-label">Needs attention</span></span>
@@ -102,7 +106,7 @@
         </div>
         <div class="search">
           <mat-icon>search</mat-icon>
-          <input [(ngModel)]="search" name="search" placeholder="Search name, emp_id, facility" (input)="applyFilter()" />
+          <input [(ngModel)]="search" name="search" placeholder="Search name, phone, emp_id, facility" (input)="applyFilter()" />
           <mat-icon class="clear" *ngIf="search" (click)="clearSearch()">close</mat-icon>
         </div>
       </div>
@@ -147,6 +151,11 @@
                       {{ r.designation || '?' }}
                     </span>
                     <span class="mono">{{ r.empId }}</span>
+                  </div>
+                  <div class="meta">
+                    <mat-icon class="tiny">call</mat-icon>
+                    <span class="mono" *ngIf="r.mobile">{{ r.mobile }}</span>
+                    <span class="no-phone" *ngIf="!r.mobile">Phone not in SSD list</span>
                   </div>
                   <div class="ssd-desg" *ngIf="r.ssdDesignation !== r.designation">SSD: {{ r.ssdDesignation }}</div>
                 </div>
