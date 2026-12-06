@@ -1,0 +1,13 @@
+.field select.wide { min-width: 240px; }
+.seg { display: inline-flex; padding: 3px; border-radius: 12px; background: #eef2f7; gap: 2px; height: 38px; align-items: center; }
+.seg button { border: none; background: transparent; padding: 6px 14px; border-radius: 9px; font-size: 13px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.seg button.active { background: #fff; color: var(--brand); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }
+.desg { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; }
+.desg-anm { background: #fde7f1; color: #be185d; }
+.desg-cho { background: #e0f2fe; color: #0369a1; }
+.desg-none { background: #eef1f5; color: #64748b; }
+.ssd-desg { color: var(--ink-3); font-size: 11px; }
+.btn-amber { --mdc-outlined-button-label-text-color: var(--amber); --mdc-outlined-button-outline-color: #f5d29a; color: var(--amber) !important; background: #fff; }
+.actions-col { display: inline-flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.cache-note { font-size: 11px; color: var(--ink-3); display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.cache-note:hover { color: var(--brand); }

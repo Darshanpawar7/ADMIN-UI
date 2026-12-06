@@ -204,6 +204,7 @@ export class EmployeeMasterNewComponent implements OnInit {
   disableGenerateOTP: any;
   employeeMasterUpload = false;
   ashaSsdSync = false;
+  anmSsdSync = false;
 
   // md2.data: Observable<Array<item>>;
 
@@ -1797,6 +1798,24 @@ export class EmployeeMasterNewComponent implements OnInit {
     this.employeeMasterUpload = false;
     this.tableMode = false;
     this.formMode = false;
+  }
+
+  /** Sync ANM / CHO from the SSD portal. */
+  openAnmSync() {
+    this.anmSsdSync = true;
+    this.ashaSsdSync = false;
+    this.employeeMasterUpload = false;
+    this.tableMode = false;
+    this.formMode = false;
+  }
+
+  closeAnmSync(anySynced: boolean) {
+    this.anmSsdSync = false;
+    this.tableMode = true;
+    this.formMode = false;
+    if (anySynced) {
+      this.getAllUserDetails();
+    }
   }
 
   closeAshaSync(anySynced: boolean) {

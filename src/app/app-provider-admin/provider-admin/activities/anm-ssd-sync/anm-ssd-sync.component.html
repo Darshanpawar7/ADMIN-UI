@@ -1,0 +1,242 @@
+<div class="ssd-page">
+  <div class="page-head">
+    <div class="head-left">
+      <div class="head-icon"><mat-icon>medical_services</mat-icon></div>
+      <div>
+        <h3 class="title">Sync ANM / CHO from SSD Portal</h3>
+        <p class="subtitle">
+          ANM → designation ANM, Community Health Officer → CHO. Username and Employee ID = SSD emp_id.
+        </p>
+      </div>
+    </div>
+    <button mat-stroked-button class="btn-back" (click)="back()">
+      <mat-icon>arrow_back</mat-icon> Back
+    </button>
+  </div>
+
+  <div class="ssd-card fetch-card">
+    <div class="fetch-row">
+      <div class="field">
+        <label>District (SSD)</label>
+        <select class="wide" [(ngModel)]="districtName" name="districtName" (change)="fetch(1)">
+          <option value="" disabled>Select district</option>
+          <option *ngFor="let d of districts" [value]="d.districtName">
+            {{ d.districtName }} — {{ d.anm }} ANM · {{ d.cho }} CHO
+          </option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Designation</label>
+        <div class="seg">
+          <button *ngFor="let d of designations" [class.active]="designation === d.key" (click)="setDesignation(d.key)">
+            {{ d.label }}
+          </button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Records per page</label>
+        <select [(ngModel)]="limit" name="limit" (change)="districtName && fetch(1)">
+          <option *ngFor="let s of pageSizes" [ngValue]="s">{{ s }}</option>
+        </select>
+      </div>
+      <button mat-flat-button class="btn-primary" (click)="fetch(1)" [disabled]="loading || !districtName">
+        <mat-icon>cloud_download</mat-icon> Fetch
+      </button>
+      <span class="spacer"></span>
+      <div class="district" *ngIf="selectedDistrict">
+        <mat-icon>place</mat-icon>
+        <div>
+          <div class="district-name">{{ districtName }}</div>
+          <div class="district-meta">
+            {{ selectedDistrict.anm }} ANM · {{ selectedDistrict.cho }} CHO in SSD
+            <span *ngIf="summary"> · page {{ page }} of {{ totalPages }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="m-t-10" *ngIf="loadedAt">
+      <span class="cache-note" (click)="loadDistricts(true)" matTooltip="The SSD list (whole Assam, ~2 MB) is cached for 15 minutes. Click to reload it now.">
+        <mat-icon class="tiny">history</mat-icon>
+        SSD data loaded {{ loadedAt | date: 'dd MMM, hh:mm a' }} ({{ ssdTotal }} records, all districts) · Reload
+      </span>
+    </div>
+    <mat-progress-bar *ngIf="loading || syncing" mode="indeterminate" class="bar"></mat-progress-bar>
+  </div>
+
+  <div class="ssd-card empty" *ngIf="!summary && !loading">
+    <mat-icon>badge</mat-icon>
+    <div class="empty-title">Select a district</div>
+    <div class="empty-text">Pick the SSD district above to see its ANMs and CHOs compared with AMRIT users.</div>
+  </div>
+
+  <ng-container *ngIf="summary">
+    <div class="kpis">
+      <button class="kpi" [class.active]="filter === 'IN_SYSTEM'" (click)="setFilter('IN_SYSTEM')">
+        <span class="kpi-icon k-green"><mat-icon>verified_user</mat-icon></span>
+        <span class="kpi-body"><span class="kpi-value">{{ summary.IN_SYSTEM }}</span><span class="kpi-label">In system</span></span>
+      </button>
+      <button class="kpi" [class.active]="filter === 'SYNCABLE'" (click)="setFilter('SYNCABLE')">
+        <span class="kpi-icon k-blue"><mat-icon>person_add</mat-icon></span>
+        <span class="kpi-body"><span class="kpi-value">{{ summary.NEW }}</span><span class="kpi-label">Will be created</span></span>
+      </button>
+      <button class="kpi" [class.active]="filter === 'EMPLOYEE_ID_UPDATE'" (click)="setFilter('EMPLOYEE_ID_UPDATE')">
+        <span class="kpi-icon k-violet"><mat-icon>badge</mat-icon></span>
+        <span class="kpi-body"><span class="kpi-value">{{ summary.UPDATE_EMPLOYEE_ID }}</span><span class="kpi-label">Employee ID to update</span></span>
+      </button>
+      <button class="kpi" [class.active]="filter === 'NAME_MATCH'" (click)="setFilter('NAME_MATCH')">
+        <span class="kpi-icon k-amber"><mat-icon>people_alt</mat-icon></span>
+        <span class="kpi-body"><span class="kpi-value">{{ summary.NAME_MATCH }}</span><span class="kpi-label">Same name found</span></span>
+      </button>
+      <button class="kpi" [class.active]="filter === 'NEEDS_ATTENTION'" (click)="setFilter('NEEDS_ATTENTION')">
+        <span class="kpi-icon k-grey"><mat-icon>report_problem</mat-icon></span>
+        <span class="kpi-body"><span class="kpi-value">{{ count('NEEDS_ATTENTION') }}</span><span class="kpi-label">Needs attention</span></span>
+      </button>
+    </div>
+
+    <div class="ssd-card table-card">
+      <div class="toolbar">
+        <div class="tabs">
+          <button *ngFor="let f of filters" class="tab" [class.active]="filter === f.key" (click)="setFilter(f.key)">
+            {{ f.label }} <span class="tab-count">{{ count(f.key) }}</span>
+          </button>
+        </div>
+        <div class="search">
+          <mat-icon>search</mat-icon>
+          <input [(ngModel)]="search" name="search" placeholder="Search name, emp_id, facility" (input)="applyFilter()" />
+          <mat-icon class="clear" *ngIf="search" (click)="clearSearch()">close</mat-icon>
+        </div>
+      </div>
+
+      <div class="actionbar">
+        <span class="selection" *ngIf="selected.size > 0"><mat-icon>check_box</mat-icon> {{ selected.size }} selected</span>
+        <span class="spacer"></span>
+        <button mat-stroked-button class="btn-ghost" [disabled]="selected.size === 0 || syncing" (click)="createSelected()">
+          <mat-icon>done_all</mat-icon> Create selected
+        </button>
+        <button mat-flat-button class="btn-primary" [disabled]="syncing || (creatableOnPage === 0 && !summary.syncable)" (click)="syncPage()">
+          <mat-icon>sync</mat-icon> Sync this page <span class="count-chip">{{ summary.syncable }}</span>
+        </button>
+        <button mat-flat-button class="btn-violet" *ngIf="updatableOnPage > 0" [disabled]="syncing" (click)="updateEmployeeIdsOnPage()">
+          <mat-icon>badge</mat-icon> Update Employee IDs <span class="count-chip">{{ updatableOnPage }}</span>
+        </button>
+        <button mat-stroked-button class="btn-danger" [disabled]="syncing" (click)="syncAllPages()">
+          <mat-icon>cloud_sync</mat-icon> Sync whole district
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table mat-table [dataSource]="dataSource" class="ssd-table">
+          <ng-container matColumnDef="select">
+            <th mat-header-cell *matHeaderCellDef class="col-select">
+              <mat-checkbox color="primary" [checked]="allSelected()" (change)="toggleAll($event.checked)"></mat-checkbox>
+            </th>
+            <td mat-cell *matCellDef="let r" class="col-select">
+              <mat-checkbox color="primary" *ngIf="creatable(r)" [checked]="selected.has(r.empId)" (change)="toggle(r, $event.checked)"></mat-checkbox>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="person">
+            <th mat-header-cell *matHeaderCellDef>ANM / CHO</th>
+            <td mat-cell *matCellDef="let r">
+              <div class="person">
+                <div class="avatar">{{ initials(r.name) }}</div>
+                <div>
+                  <div class="name">{{ r.name }}</div>
+                  <div class="meta">
+                    <span class="desg" [ngClass]="r.designation === 'ANM' ? 'desg-anm' : r.designation === 'CHO' ? 'desg-cho' : 'desg-none'">
+                      {{ r.designation || '?' }}
+                    </span>
+                    <span class="mono">{{ r.empId }}</span>
+                  </div>
+                  <div class="ssd-desg" *ngIf="r.ssdDesignation !== r.designation">SSD: {{ r.ssdDesignation }}</div>
+                </div>
+              </div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="location">
+            <th mat-header-cell *matHeaderCellDef>Block / Facility</th>
+            <td mat-cell *matCellDef="let r">
+              <div class="loc-block">{{ r.bphcName }}</div>
+              <div class="loc-fac">{{ r.facilityName }}</div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="inSystem">
+            <th mat-header-cell *matHeaderCellDef>In AMRIT</th>
+            <td mat-cell *matCellDef="let r">
+              <ng-container *ngIf="r.existingUserName; else notIn">
+                <div class="kv"><span class="k">User</span><span class="mono">{{ r.existingUserName }}</span></div>
+                <div class="kv" *ngIf="r.matchStatus === 'NAME_MATCH'"><span class="k">Name</span><span>{{ r.existingName }}</span></div>
+                <div class="kv">
+                  <span class="k">Emp ID</span>
+                  <span class="mono" [class.strike]="r.employeeIdUpdatable && r.existingEmployeeId">{{ r.existingEmployeeId || '—' }}</span>
+                  <ng-container *ngIf="r.employeeIdUpdatable">
+                    <mat-icon class="tiny arrow">arrow_forward</mat-icon>
+                    <span class="mono new-id">{{ r.empId }}</span>
+                  </ng-container>
+                </div>
+              </ng-container>
+              <ng-template #notIn><span class="muted">Not registered</span></ng-template>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="matchStatus">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let r" class="col-status">
+              <span class="pill {{ pillClass(r) }}"><mat-icon>{{ statusIcon(r.matchStatus) }}</mat-icon>{{ label(r.matchStatus) }}</span>
+              <div class="message" [matTooltip]="r.message">{{ r.message }}</div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="action">
+            <th mat-header-cell *matHeaderCellDef class="col-action">Action</th>
+            <td mat-cell *matCellDef="let r" class="col-action">
+              <div class="actions-col">
+                <button mat-flat-button class="btn-sm btn-primary" *ngIf="creatable(r)" [disabled]="syncing" (click)="createOne(r)">
+                  <mat-icon>person_add</mat-icon> Create
+                </button>
+                <button mat-flat-button class="btn-sm btn-violet" *ngIf="r.employeeIdUpdatable && r.matchStatus === 'UPDATE_EMPLOYEE_ID'" [disabled]="syncing" (click)="updateEmployeeId(r)">
+                  <mat-icon>badge</mat-icon> Update ID
+                </button>
+                <button mat-flat-button class="btn-sm btn-violet" *ngIf="r.employeeIdUpdatable && r.matchStatus === 'NAME_MATCH'" [disabled]="syncing" (click)="linkUser(r)"
+                  matTooltip="Set Employee ID {{ r.empId }} on {{ r.existingUserName }}">
+                  <mat-icon>link</mat-icon> Link
+                </button>
+                <button mat-stroked-button class="btn-sm btn-amber" *ngIf="r.creatableOnRequest" [disabled]="syncing" (click)="createAnyway(r)">
+                  <mat-icon>person_add_alt</mat-icon> Create new
+                </button>
+                <mat-icon class="done" *ngIf="r.matchStatus === 'IN_SYSTEM'" matTooltip="Nothing to do">check_circle</mat-icon>
+              </div>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns" [class.row-selected]="selected.has(row.empId)"></tr>
+        </table>
+        <div class="no-data" *ngIf="dataSource.data.length === 0">
+          <mat-icon>search_off</mat-icon>
+          <div>No ANM / CHO matches this filter{{ search ? ' and search' : '' }}.</div>
+        </div>
+      </div>
+
+      <div class="pager">
+        <span class="muted">{{ rangeText }}</span>
+        <span class="spacer"></span>
+        <button mat-icon-button [disabled]="page <= 1 || loading" (click)="fetch(1)" matTooltip="First page"><mat-icon>first_page</mat-icon></button>
+        <button mat-icon-button [disabled]="page <= 1 || loading" (click)="fetch(page - 1)" matTooltip="Previous page"><mat-icon>chevron_left</mat-icon></button>
+        <span class="page-no">Page <b>{{ page }}</b> of {{ totalPages }}</span>
+        <button mat-icon-button [disabled]="page >= totalPages || loading" (click)="fetch(page + 1)" matTooltip="Next page"><mat-icon>chevron_right</mat-icon></button>
+        <button mat-icon-button [disabled]="page >= totalPages || loading" (click)="fetch(totalPages)" matTooltip="Last page"><mat-icon>last_page</mat-icon></button>
+      </div>
+    </div>
+  </ng-container>
+
+  <div class="overlay" *ngIf="syncing">
+    <div class="overlay-card">
+      <mat-spinner diameter="44"></mat-spinner>
+      <div class="overlay-title">Syncing with AMRIT…</div>
+      <div class="muted small">Please keep this page open.</div>
+    </div>
+  </div>
+</div>

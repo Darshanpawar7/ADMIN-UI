@@ -54,18 +54,27 @@ export class AshaSsdSyncComponent {
   syncing = false;
   anySynced = false;
 
+  search = '';
+  pageSizes = [50, 100, 200];
+
   displayedColumns = [
     'select',
-    'mctsId',
-    'ashaName',
-    'mobile',
-    'block',
-    'facility',
+    'asha',
+    'location',
     'ssdStatus',
     'inSystem',
     'matchStatus',
-    'message',
     'action',
+  ];
+
+  /** Quick filters shown as tabs, with their counts. */
+  readonly filters = [
+    { key: 'ALL', label: 'All' },
+    { key: 'IN_SYSTEM', label: 'In system' },
+    { key: 'NOT_IN_SYSTEM', label: 'Not in system' },
+    { key: 'SYNCABLE', label: 'Ready to sync' },
+    { key: 'EMPLOYEE_ID_UPDATE', label: 'Employee ID update' },
+    { key: 'NEEDS_ATTENTION', label: 'Needs attention' },
   ];
 
   readonly statusLabels: { [k: string]: string } = {
@@ -117,21 +126,78 @@ export class AshaSsdSyncComponent {
       );
   }
 
+  private matches(r: any, f: string): boolean {
+    if (f === 'IN_SYSTEM') return r.matchStatus === 'IN_SYSTEM';
+    if (f === 'NOT_IN_SYSTEM') return !r.inSystem;
+    if (f === 'SYNCABLE') return r.syncable && !r.employeeIdUpdatable;
+    if (f === 'EMPLOYEE_ID_UPDATE') return r.employeeIdUpdatable;
+    if (f === 'NEEDS_ATTENTION')
+      return (
+        !r.syncable &&
+        !r.employeeIdUpdatable &&
+        r.matchStatus !== 'IN_SYSTEM' &&
+        r.matchStatus !== 'INACTIVE'
+      );
+    return true;
+  }
+
+  count(f: string): number {
+    return this.rows.filter((r) => this.matches(r, f)).length;
+  }
+
+  setFilter(f: string) {
+    this.filter = f;
+    this.applyFilter();
+  }
+
   applyFilter() {
     const f = this.filter;
+    const q = (this.search || '').trim().toLowerCase();
     this.dataSource.data = this.rows.filter((r) => {
-      if (f === 'IN_SYSTEM') return r.inSystem;
-      if (f === 'NOT_IN_SYSTEM') return !r.inSystem;
-      if (f === 'SYNCABLE') return r.syncable;
-      if (f === 'NEEDS_ATTENTION')
-        return !r.syncable && r.matchStatus !== 'IN_SYSTEM';
-      if (f === 'EMPLOYEE_ID_UPDATE')
-        return (
-          r.matchStatus === 'EMPLOYEE_ID_MISMATCH' ||
-          r.matchStatus === 'UPDATE_EMPLOYEE_ID'
-        );
-      return true;
+      if (!this.matches(r, f)) return false;
+      if (!q) return true;
+      return [
+        r.mctsId,
+        r.ashaName,
+        r.mobile,
+        r.existingUserName,
+        r.existingEmployeeId,
+        r.healthFacility,
+        r.healthSubfacility,
+        r.bphcName,
+      ].some((v) => v && String(v).toLowerCase().includes(q));
     });
+  }
+
+  clearSearch() {
+    this.search = '';
+    this.applyFilter();
+  }
+
+  initials(name: string): string {
+    const parts = String(name || '')
+      .replace(/^(mrs|ms|miss|mr|smt)\.?\s+/i, '')
+      .split(/\s+/)
+      .filter((p) => p);
+    return (
+      (parts[0]?.[0] || '') +
+      (parts.length > 1 ? parts[parts.length - 1][0] : '')
+    ).toUpperCase();
+  }
+
+  /** Existing Employee ID differs from the SSD MCTS ID. */
+  idDiffers(r: any): boolean {
+    return (
+      r.inSystem && !!r.existingEmployeeId && r.existingEmployeeId !== r.mctsId
+    );
+  }
+
+  get rangeText(): string {
+    const start = (this.page - 1) * this.limit + 1;
+    const end = Math.min(this.page * this.limit, this.districtTotalCount);
+    return this.districtTotalCount
+      ? `${start}–${end} of ${this.districtTotalCount}`
+      : '';
   }
 
   get syncableOnPage(): number {
@@ -251,14 +317,42 @@ export class AshaSsdSyncComponent {
   badgeClass(status: string): string {
     switch (status) {
       case 'IN_SYSTEM':
-        return 'badge-ok';
+        return 'pill-ok';
       case 'NEW':
+        return 'pill-info';
       case 'UPDATE_EMPLOYEE_ID':
-        return 'badge-action';
+      case 'EMPLOYEE_ID_MISMATCH':
+        return 'pill-violet';
       case 'INACTIVE':
-        return 'badge-muted';
+        return 'pill-muted';
       default:
-        return 'badge-warn';
+        return 'pill-warn';
+    }
+  }
+
+  /** Mismatch that cannot be fixed here (MCTS ID used by another user) shows amber. */
+  pillClass(r: any): string {
+    if (r.matchStatus === 'EMPLOYEE_ID_MISMATCH' && !r.employeeIdUpdatable) {
+      return 'pill-warn';
+    }
+    return this.badgeClass(r.matchStatus);
+  }
+
+  statusIcon(status: string): string {
+    switch (status) {
+      case 'IN_SYSTEM':
+        return 'check_circle';
+      case 'NEW':
+        return 'person_add';
+      case 'UPDATE_EMPLOYEE_ID':
+      case 'EMPLOYEE_ID_MISMATCH':
+        return 'badge';
+      case 'INACTIVE':
+        return 'pause_circle';
+      case 'NEED_PHONE_UPDATE':
+        return 'phone_disabled';
+      default:
+        return 'error_outline';
     }
   }
 

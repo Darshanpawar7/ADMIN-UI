@@ -87,6 +87,38 @@ export class BlockSubcenterMappingService {
     });
   }
 
+  /** Districts in the SSD ANM / CHO list (with counts). refresh = reload from SSD. */
+  getSsdAnmDistricts(refresh = false) {
+    const params = new HttpParams().set('refresh', String(refresh));
+    return this.http.get(environment.getSsdAnmDistrictsUrl, { params });
+  }
+
+  /** SSD ANM / CHO of a district page, compared with m_User. */
+  getSsdAnmList(
+    districtName: string,
+    designation: string,
+    page: number,
+    limit: number,
+    refresh = false,
+  ) {
+    const params = new HttpParams()
+      .set('districtName', districtName)
+      .set('designation', designation || 'ALL')
+      .set('page', String(page))
+      .set('limit', String(limit))
+      .set('refresh', String(refresh));
+    return this.http.get(environment.getSsdAnmListUrl, { params });
+  }
+
+  /** Sync SSD ANM / CHO: empIds (one / selected), page, allPages, replaceEmployeeId, forceCreate. */
+  syncSsdAnm(body: any) {
+    const serviceProviderID = this.sessionStorage.getItem('service_providerID');
+    return this.http.post(environment.syncSsdAnmUrl, {
+      ...body,
+      serviceProviderID: serviceProviderID ? Number(serviceProviderID) : null,
+    });
+  }
+
   downloadErrorExcel(): Observable<Blob> {
     return this.http.get(environment.getDataUploadErrorExcel, {
       responseType: 'blob', // Important to specify that the response is a Blob
