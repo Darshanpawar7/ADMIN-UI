@@ -56,17 +56,34 @@ export class BlockSubcenterMappingService {
       this.sessionStorage.getItem('userName') ||
       '';
 
-      const serviceProviderID =
-            this.sessionStorage.getItem('service_providerID') ||
-            this.sessionStorage.getItem('service_providerID') ||
-            '';
-
+    const serviceProviderID =
+      this.sessionStorage.getItem('service_providerID') ||
+      this.sessionStorage.getItem('service_providerID') ||
+      '';
 
     const params = new HttpParams()
-        .set('userName', userName)
-        .set('serviceProviderID', serviceProviderID)
+      .set('userName', userName)
+      .set('serviceProviderID', serviceProviderID);
     return this.http.post(environment.getXMLDataUploadUrl, formData, {
       params,
+    });
+  }
+
+  /** SSD portal ASHA list for one district page, compared with m_User. */
+  getSsdAshaList(distId: number, page: number, limit: number) {
+    const params = new HttpParams()
+      .set('distId', String(distId))
+      .set('page', String(page))
+      .set('limit', String(limit));
+    return this.http.get(environment.getSsdAshaListUrl, { params });
+  }
+
+  /** Sync SSD ASHAs into m_User: mctsIds (one / selected), whole page, or allPages. */
+  syncSsdAsha(body: any) {
+    const serviceProviderID = this.sessionStorage.getItem('service_providerID');
+    return this.http.post(environment.syncSsdAshaUrl, {
+      ...body,
+      serviceProviderID: serviceProviderID ? Number(serviceProviderID) : null,
     });
   }
 

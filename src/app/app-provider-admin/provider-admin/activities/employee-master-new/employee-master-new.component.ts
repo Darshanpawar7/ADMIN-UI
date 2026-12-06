@@ -203,6 +203,7 @@ export class EmployeeMasterNewComponent implements OnInit {
   communicationDetailsForm!: NgForm;
   disableGenerateOTP: any;
   employeeMasterUpload = false;
+  ashaSsdSync = false;
 
   // md2.data: Observable<Array<item>>;
 
@@ -1788,6 +1789,23 @@ export class EmployeeMasterNewComponent implements OnInit {
     this.employeeMasterUpload = false;
     this.tableMode = true;
     this.formMode = false;
+  }
+
+  /** Sync ASHA from the SSD portal. */
+  openAshaSync() {
+    this.ashaSsdSync = true;
+    this.employeeMasterUpload = false;
+    this.tableMode = false;
+    this.formMode = false;
+  }
+
+  closeAshaSync(anySynced: boolean) {
+    this.ashaSsdSync = false;
+    this.tableMode = true;
+    this.formMode = false;
+    if (anySynced) {
+      this.getAllUserDetails();
+    }
   }
 
   private refreshFilteredData(rows: any[]) {
