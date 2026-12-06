@@ -161,6 +161,9 @@
       Inventory
       <span class="caret"></span>
     </button>
+    <button mat-button class="top-element" (click)="show('84')">
+      SSD Facility Sync
+    </button>
     <mat-menu #Inventory="matMenu">
       <button mat-menu-item [matMenuTriggerFor]="typeMaster">Master</button>
     </mat-menu>
@@ -294,6 +297,7 @@
         <app-facility-type-master *ngSwitchCase="39"></app-facility-type-master>
         <app-master-type-creation *ngSwitchCase="78"></app-master-type-creation>
         <app-facility-creation *ngSwitchCase="79"></app-facility-creation>
+        <app-ssd-facility-sync *ngSwitchCase="84"></app-ssd-facility-sync>
         <app-link-existing-facility *ngSwitchCase="80"></app-link-existing-facility>
         <app-item-to-facility-mapping *ngSwitchCase="81"></app-item-to-facility-mapping>
         <app-main-store-and-sub-store

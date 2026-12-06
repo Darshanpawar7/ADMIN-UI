@@ -11,6 +11,7 @@ import { CategorySubcategoryProvisioningComponent } from './category-subcategory
 import { EditCategorySubcategoryComponent } from './category-subcategory-provisioning/edit-category-subcategory/edit-category-subcategory.component';
 import { EmployeeMasterNewComponent } from './employee-master-new/employee-master-new.component';
 import { EmployeeMasterBulkUploadComponent } from './employee-master-bulk-upload/employee-master-bulk-upload.component';
+import { AshaSsdSyncComponent } from './asha-ssd-sync/asha-ssd-sync.component';
 import {
   FeedbackTypeMasterComponent,
   EditFeedbackModalComponent,
@@ -156,6 +157,7 @@ import { CoreModule } from 'src/app/core/core.module';
     ProjectConfigutationScreenComponent,
     AddFieldsToProjectComponent,
     EmployeeMasterBulkUploadComponent,
+    AshaSsdSyncComponent,
     UserFacilityMappingComponent,
     LinkExistingFacilityComponent,
   ],
