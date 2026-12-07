@@ -189,6 +189,15 @@
             <button mat-menu-item (click)="show('52')">Assets Master</button>
 
     </mat-menu>
+    <button mat-button [matMenuTriggerFor]="stockMenu" class="top-element">
+      Stock
+      <span class="caret"></span>
+    </button>
+    <mat-menu #stockMenu="matMenu">
+      <button mat-menu-item *ngFor="let screen of stockScreens" (click)="show(screen.id)">
+        {{ screen.title }}
+      </button>
+    </mat-menu>
     <mat-menu #facilityHierarchyMenu="matMenu">
       <button mat-menu-item (click)="show('78')">Facility Type Master</button>
       <button mat-menu-item (click)="show('79')">Facility Master</button>
@@ -201,6 +210,7 @@
       style="margin-left: unset !important"
     >
       <div>
+        <app-stock-movement *ngIf="stockScreen as screen" [screen]="screen"></app-stock-movement>
         <app-location-serviceline-mapping
           *ngSwitchCase="1"
         ></app-location-serviceline-mapping> 
