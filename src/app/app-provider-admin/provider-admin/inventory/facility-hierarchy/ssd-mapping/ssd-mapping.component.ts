@@ -19,12 +19,13 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see https://www.gnu.org/licenses/.
  */
-import { Component, OnInit } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output } from '@angular/core';
 import { MatTableDataSource } from '@angular/material/table';
-import { finalize } from 'rxjs/operators';
+import { finalize, switchMap } from 'rxjs/operators';
 import { FacilityMasterService } from 'src/app/core/services/inventory-services/facilitytypemaster.service';
 import { ConfirmationDialogsService } from 'src/app/core/services/dialog/confirmation.service';
 import { SessionStorageService } from 'Common-UI/src/registrar/services/session-storage.service';
+import { SSD_DISTRICTS_SORTED } from 'src/app/core/constants/ssd-districts';
 
 /**
  * SSD work location mapping: maps ASHAs to their SSD sub-centre and villages, and
@@ -41,7 +42,11 @@ import { SessionStorageService } from 'Common-UI/src/registrar/services/session-
   ],
 })
 export class SsdMappingComponent implements OnInit {
+  /** Ask the provider admin page to open another screen (e.g. '84' = SSD Facility Sync). */
+  @Output() navigate = new EventEmitter<string>();
+
   source: 'ASHA' | 'ANM' = 'ASHA';
+  readonly ssdDistricts = SSD_DISTRICTS_SORTED;
   distId = 6;
   anmDistricts: any[] = [];
   districtName = '';
@@ -84,6 +89,8 @@ export class SsdMappingComponent implements OnInit {
     { key: 'NO_USER', label: 'User missing' },
     { key: 'FACILITY', label: 'Sub-centre missing' },
     { key: 'NO_VILLAGES', label: 'No villages' },
+    { key: 'EMP_ID', label: 'Employee ID update' },
+    { key: 'INACTIVE', label: 'Inactive in SSD' },
     { key: 'OTHER', label: 'Other' },
   ];
 
@@ -98,6 +105,7 @@ export class SsdMappingComponent implements OnInit {
     NOT_SUB_CENTRE: 'Not a sub-centre',
     NO_VILLAGES: 'No villages',
     MAPPED_ELSEWHERE: 'Mapped elsewhere',
+    INACTIVE: 'Inactive in SSD',
   };
 
   constructor(
@@ -269,6 +277,10 @@ export class SsdMappingComponent implements OnInit {
         );
       case 'NO_VILLAGES':
         return r.status === 'NO_VILLAGES';
+      case 'EMP_ID':
+        return r.employeeIdUpdatable;
+      case 'INACTIVE':
+        return r.status === 'INACTIVE';
       case 'OTHER':
         return r.status === 'MAPPED_ELSEWHERE' || r.status === 'NO_ROLE';
       default:
@@ -391,6 +403,201 @@ export class SsdMappingComponent implements OnInit {
     });
   }
 
+  /* ---------------- register missing users ---------------- */
+
+  get missingUsers(): any[] {
+    return this.rows.filter((r) => r.status === 'NO_USER');
+  }
+
+  registerOne(r: any, andMap: boolean) {
+    this.register(
+      [r],
+      andMap,
+      `Register ${r.kind} ${r.name} (${r.ssdId}) in AMRIT` +
+        (andMap ? ' and map to the sub-centre?' : '?'),
+    );
+  }
+
+  registerAllMissing() {
+    const list = this.missingUsers;
+    if (list.length === 0) return;
+    this.register(
+      list,
+      false,
+      `Register ${list.length} ${this.source === 'ASHA' ? 'ASHA(s)' : 'ANM / CHO(s)'} that are not in AMRIT? ` +
+        'They are created like Sync ' +
+        (this.source === 'ASHA' ? 'ASHA' : 'ANM / CHO') +
+        ' does.',
+    );
+  }
+
+  private register(list: any[], andMap: boolean, question: string) {
+    this.alertService.confirm('Confirm', question).subscribe((ok: boolean) => {
+      if (!ok) return;
+      const ids = list.map((r) => r.ssdId);
+      const sp = this.sessionstorage.getItem('service_providerID');
+      const call =
+        this.source === 'ASHA'
+          ? this.facilityService.registerSsdAshas(this.distId, ids, sp)
+          : this.facilityService.registerSsdAnms(this.districtName, ids, sp);
+      this.applying = true;
+      call.pipe(finalize(() => (this.applying = false))).subscribe(
+        (res: any) => {
+          if (res?.statusCode !== 200 || !res.data) {
+            this.alertService.alert(
+              res?.errorMessage || 'Registration failed',
+              'error',
+            );
+            return;
+          }
+          const r = res.data.result || {};
+          const done = (r.CREATED || 0) + (r.UPDATED || 0);
+          const notDone = (res.data.rows || []).filter(
+            (x: any) =>
+              x.syncResult !== 'CREATED' && x.syncResult !== 'UPDATED',
+          );
+          // phone already registered as a username with another / no Employee ID
+          const updatable = notDone.filter((x: any) => x.employeeIdUpdatable);
+          if (updatable.length > 0) {
+            this.offerEmployeeIdUpdate(updatable, andMap);
+            return;
+          }
+          const why =
+            list.length === 1 && notDone.length === 1
+              ? `\n${notDone[0].message}`
+              : '';
+          if (andMap && done > 0) {
+            this.mapAfterRegister(ids);
+            return;
+          }
+          this.alertService.alert(
+            `Registered: ${r.CREATED || 0}, Employee ID set: ${r.UPDATED || 0}, ` +
+              `Not registered: ${r.SKIPPED || 0}, Failed: ${r.FAILED || 0}${why}`,
+            done > 0 ? 'success' : 'warning',
+          );
+          this.preview();
+        },
+        () => this.alertService.alert('Registration failed', 'error'),
+      );
+    });
+  }
+
+  /** Rows whose phone is already a username: update their Employee ID instead. */
+  private offerEmployeeIdUpdate(rows: any[], andMap: boolean) {
+    const one = rows[0];
+    const user = one.existingUserName || one.mobile;
+    const q =
+      rows.length === 1
+        ? `Phone ${user} is already registered (Employee ID ${one.existingEmployeeId || 'blank'}). ` +
+          `Update its Employee ID to ${this.idOf(one)}` +
+          (andMap ? ' and map?' : '?')
+        : `${rows.length} phone number(s) are already registered with another / no Employee ID. Update their Employee IDs?`;
+    this.alertService
+      .confirm('Already registered', q)
+      .subscribe((ok: boolean) => {
+        if (!ok) {
+          this.preview();
+          return;
+        }
+        this.updateIds(
+          rows.map((x: any) => this.idOf(x)),
+          andMap,
+        );
+      });
+  }
+
+  private idOf(x: any): string {
+    return x.mctsId || x.empId || x.ssdId;
+  }
+
+  /** Mapping row found by phone: set the SSD id as its Employee ID. */
+  updateEmployeeId(r: any) {
+    this.alertService
+      .confirm(
+        'Confirm',
+        `Set Employee ID of username ${r.userName} from ${r.employeeID || '(blank)'} to ${r.ssdId}?`,
+      )
+      .subscribe((ok: boolean) => {
+        if (ok) this.updateIds([r.ssdId], false);
+      });
+  }
+
+  private updateIds(ids: string[], andMap: boolean) {
+    const sp = this.sessionstorage.getItem('service_providerID');
+    const call =
+      this.source === 'ASHA'
+        ? this.facilityService.registerSsdAshas(this.distId, ids, sp, true)
+        : this.facilityService.registerSsdAnms(
+            this.districtName,
+            ids,
+            sp,
+            true,
+          );
+    this.applying = true;
+    call.pipe(finalize(() => (this.applying = false))).subscribe(
+      (res: any) => {
+        if (res?.statusCode !== 200 || !res.data) {
+          this.alertService.alert(
+            res?.errorMessage || 'Update failed',
+            'error',
+          );
+          return;
+        }
+        const r = res.data.result || {};
+        if (andMap && r.UPDATED > 0) {
+          this.mapAfterRegister(ids);
+          return;
+        }
+        const row = (res.data.rows || [])[0];
+        this.alertService.alert(
+          `Employee ID updated: ${r.UPDATED || 0}, Not updated: ${(r.SKIPPED || 0) + (r.FAILED || 0)}` +
+            (ids.length === 1 && row && !r.UPDATED ? `\n${row.message}` : ''),
+          r.UPDATED > 0 ? 'success' : 'warning',
+        );
+        this.preview();
+      },
+      () => this.alertService.alert('Update failed', 'error'),
+    );
+  }
+
+  /** After registering: map the same rows right away. */
+  private mapAfterRegister(ids: string[]) {
+    this.applying = true;
+    this.facilityService
+      .previewSsdMapping(this.body())
+      .pipe(
+        switchMap(() =>
+          this.facilityService.applySsdMapping(this.body({ ssdIds: ids })),
+        ),
+        finalize(() => (this.applying = false)),
+      )
+      .subscribe(
+        (res: any) => {
+          const row = (res?.data?.rows || [])[0];
+          if (res?.statusCode === 200 && row?.result === 'MAPPED') {
+            this.alertService.alert(
+              `Registered and mapped: ${row.message}`,
+              'success',
+            );
+          } else {
+            this.alertService.alert(
+              `Registered, but not mapped: ${row?.message || res?.errorMessage || ''}`,
+              'warning',
+            );
+          }
+          this.preview();
+        },
+        () => {
+          this.alertService.alert('Registered, but mapping failed', 'warning');
+          this.preview();
+        },
+      );
+  }
+
+  openFacilitySync() {
+    this.navigate.emit('84');
+  }
+
   /* ---------------- view helpers ---------------- */
 
   pillClass(s: string): string {
@@ -403,6 +610,7 @@ export class SsdMappingComponent implements OnInit {
         return 'pill-violet';
       case 'MAPPED_ELSEWHERE':
       case 'NO_ROLE':
+      case 'INACTIVE':
         return 'pill-muted';
       default:
         return 'pill-warn';
@@ -423,6 +631,8 @@ export class SsdMappingComponent implements OnInit {
         return 'wrong_location';
       case 'MAPPED_ELSEWHERE':
         return 'swap_horiz';
+      case 'INACTIVE':
+        return 'pause_circle';
       default:
         return 'domain_disabled';
     }

@@ -19,8 +19,11 @@
   <div class="ssd-card fetch-card">
     <div class="fetch-row">
       <div class="field">
-        <label>SSD District ID</label>
-        <input type="number" min="1" [(ngModel)]="distId" name="distId" placeholder="e.g. 6" (keyup.enter)="fetch(1)" />
+        <label>SSD District</label>
+        <select class="wide" [(ngModel)]="distId" name="distId" (change)="fetch(1)">
+          <option [ngValue]="null" disabled>Select district</option>
+          <option *ngFor="let d of ssdDistricts" [ngValue]="d.id">{{ d.name }}</option>
+        </select>
       </div>
       <div class="field">
         <label>Records per page</label>

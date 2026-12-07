@@ -24,8 +24,11 @@
         </div>
       </div>
       <div class="field" *ngIf="source === 'ASHA'">
-        <label>SSD District ID</label>
-        <input type="number" min="1" [(ngModel)]="distId" name="distId" placeholder="e.g. 6" (keyup.enter)="fetch()" />
+        <label>SSD District</label>
+        <select class="wide" [(ngModel)]="distId" name="distId">
+          <option [ngValue]="null" disabled>Select district</option>
+          <option *ngFor="let d of ssdDistricts" [ngValue]="d.id">{{ d.name }}</option>
+        </select>
       </div>
       <div class="field" *ngIf="source === 'ANM'">
         <label>SSD District</label>

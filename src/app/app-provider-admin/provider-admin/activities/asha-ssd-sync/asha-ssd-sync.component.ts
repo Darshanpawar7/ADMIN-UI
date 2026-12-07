@@ -24,6 +24,7 @@ import { MatTableDataSource } from '@angular/material/table';
 import { finalize } from 'rxjs';
 import { BlockSubcenterMappingService } from '../services/block-subcenter-mapping-service';
 import { ConfirmationDialogsService } from 'src/app/core/services/dialog/confirmation.service';
+import { SSD_DISTRICTS_SORTED } from 'src/app/core/constants/ssd-districts';
 
 /**
  * Sync ASHA from the Assam SSD portal into m_User.
@@ -38,6 +39,8 @@ import { ConfirmationDialogsService } from 'src/app/core/services/dialog/confirm
 export class AshaSsdSyncComponent {
   @Output() closeSync = new EventEmitter<boolean>();
 
+  /** SSD districts (dist_id) for the dropdown. */
+  readonly ssdDistricts = SSD_DISTRICTS_SORTED;
   distId: number | null = null;
   page = 1;
   limit = 100;
@@ -96,7 +99,7 @@ export class AshaSsdSyncComponent {
 
   fetch(page = 1) {
     if (!this.distId || this.distId < 1) {
-      this.alertService.alert('Enter the SSD district ID', 'info');
+      this.alertService.alert('Select the SSD district', 'info');
       return;
     }
     this.loading = true;

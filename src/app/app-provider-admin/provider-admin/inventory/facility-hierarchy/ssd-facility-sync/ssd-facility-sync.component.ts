@@ -33,6 +33,7 @@ import {
 import { FacilityMasterService } from 'src/app/core/services/inventory-services/facilitytypemaster.service';
 import { dataService } from 'src/app/core/services/dataService/data.service';
 import { ConfirmationDialogsService } from 'src/app/core/services/dialog/confirmation.service';
+import { SSD_DISTRICTS_SORTED } from 'src/app/core/constants/ssd-districts';
 
 /** Words that name a facility type, ignored when comparing names loosely. */
 /** SSD spellings of a sub-centre. */
@@ -124,6 +125,7 @@ interface FacilityRow {
 export class SsdFacilitySyncComponent implements OnInit {
   /** Where the facility names come from: SSD ASHA list or SSD ANM / CHO list. */
   source: 'ASHA' | 'ANM' = 'ASHA';
+  readonly ssdDistricts = SSD_DISTRICTS_SORTED;
   distId = 6;
   anmDistricts: any[] = [];
   anmDistrictName = '';
@@ -231,7 +233,7 @@ export class SsdFacilitySyncComponent implements OnInit {
       return;
     }
     if (!this.distId || this.distId < 1) {
-      this.alertService.alert('Enter the SSD district ID', 'info');
+      this.alertService.alert('Select the SSD district', 'info');
       return;
     }
     this.loading = true;

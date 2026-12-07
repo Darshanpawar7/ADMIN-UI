@@ -5,7 +5,7 @@
       <div>
         <h3 class="title">SSD Work Location Mapping</h3>
         <p class="subtitle">
-          Map ASHAs to their sub-centre and villages, then ANMs / CHOs (ASHA Supervisor) to the sub-centre with its villages and ASHAs.
+          ASHAs, their ANM (supervisor) and CHO are all mapped to the same facility (sub-centre); ANM and CHO get its villages and ASHAs.
         </p>
       </div>
     </div>
@@ -27,8 +27,11 @@
         </div>
       </div>
       <div class="field" *ngIf="source === 'ASHA'">
-        <label>SSD District ID</label>
-        <input type="number" min="1" [(ngModel)]="distId" name="distId" placeholder="e.g. 6" />
+        <label>SSD District</label>
+        <select class="wide" [(ngModel)]="distId" name="distId">
+          <option [ngValue]="null" disabled>Select district</option>
+          <option *ngFor="let d of ssdDistricts" [ngValue]="d.id">{{ d.name }}</option>
+        </select>
       </div>
       <div class="field" *ngIf="source === 'ANM'">
         <label>SSD District</label>
@@ -129,6 +132,12 @@
         <span class="selection" *ngIf="selected.size > 0"><mat-icon>check_box</mat-icon> {{ selected.size }} selected</span>
         <span class="muted small" *ngIf="selected.size === 0">{{ amritDistrict }} · {{ summary.total }} {{ source === 'ASHA' ? 'ASHAs' : 'ANMs / CHOs' }} in SSD</span>
         <span class="spacer"></span>
+        <button mat-stroked-button class="btn-amber-o" *ngIf="missingUsers.length" [disabled]="applying" (click)="registerAllMissing()">
+          <mat-icon>person_add</mat-icon> Register missing users <span class="count-chip dark">{{ missingUsers.length }}</span>
+        </button>
+        <button mat-stroked-button class="btn-ghost" *ngIf="count('FACILITY') || count('NO_VILLAGES')" (click)="openFacilitySync()">
+          <mat-icon>domain_add</mat-icon> Open SSD Facility Sync
+        </button>
         <button mat-stroked-button class="btn-ghost" [disabled]="selected.size === 0 || applying" (click)="mapSelected()">
           <mat-icon>done_all</mat-icon> Map selected
         </button>
@@ -157,6 +166,11 @@
                   <div class="name">{{ r.name }}</div>
                   <div class="meta"><span class="kind kind-{{ r.kind }}">{{ r.kind }}</span><span class="mono">{{ r.ssdId }}</span></div>
                   <div class="meta" *ngIf="r.userName"><mat-icon class="tiny">person</mat-icon><span class="mono">{{ r.userName }}</span></div>
+                  <div class="meta emp-fix" *ngIf="r.employeeIdUpdatable">
+                    Emp ID <span class="mono strike">{{ r.employeeID || 'blank' }}</span>
+                    <mat-icon class="tiny">arrow_forward</mat-icon><span class="mono">{{ r.ssdId }}</span>
+                  </div>
+                  <div class="meta inactive" *ngIf="r.ssdStatus"><mat-icon class="tiny">pause_circle</mat-icon>{{ r.ssdStatus }}</div>
                 </div>
               </div>
             </td>
@@ -209,7 +223,23 @@
               <button mat-flat-button class="btn-sm" [ngClass]="r.status === 'ADD_ASHAS' ? 'btn-violet' : 'btn-primary'" *ngIf="r.mappable" [disabled]="applying" (click)="mapOne(r)">
                 <mat-icon>{{ r.status === 'ADD_ASHAS' ? 'group_add' : 'add_location_alt' }}</mat-icon> {{ r.status === 'ADD_ASHAS' ? 'Add ASHAs' : 'Map' }}
               </button>
-              <mat-icon class="done" *ngIf="r.status === 'MAPPED'">check_circle</mat-icon>
+              <div class="act-col" *ngIf="r.status === 'NO_USER'">
+                <button mat-flat-button class="btn-sm btn-primary" *ngIf="r.facilityID" [disabled]="applying" (click)="registerOne(r, true)"
+                  matTooltip="Create the user, then map to {{ r.facilityName }}">
+                  <mat-icon>how_to_reg</mat-icon> Register &amp; map
+                </button>
+                <button mat-stroked-button class="btn-sm btn-amber-o" [disabled]="applying" (click)="registerOne(r, false)">
+                  <mat-icon>person_add</mat-icon> Register
+                </button>
+              </div>
+              <button mat-stroked-button class="btn-sm btn-ghost" *ngIf="r.status === 'NO_FACILITY' || r.status === 'NO_VILLAGES'" (click)="openFacilitySync()">
+                <mat-icon>domain_add</mat-icon> {{ r.status === 'NO_VILLAGES' ? 'Add villages' : 'Create' }}
+              </button>
+              <button mat-stroked-button class="btn-sm btn-violet-o" *ngIf="r.employeeIdUpdatable" [disabled]="applying" (click)="updateEmployeeId(r)"
+                matTooltip="Phone is already registered as username {{ r.userName }}">
+                <mat-icon>badge</mat-icon> Update ID
+              </button>
+              <mat-icon class="done" *ngIf="r.status === 'MAPPED' && !r.employeeIdUpdatable">check_circle</mat-icon>
             </td>
           </ng-container>
 

@@ -301,7 +301,7 @@
         <app-master-type-creation *ngSwitchCase="78"></app-master-type-creation>
         <app-facility-creation *ngSwitchCase="79"></app-facility-creation>
         <app-ssd-facility-sync *ngSwitchCase="84"></app-ssd-facility-sync>
-        <app-ssd-mapping *ngSwitchCase="85"></app-ssd-mapping>
+        <app-ssd-mapping *ngSwitchCase="85" (navigate)="show($event)"></app-ssd-mapping>
         <app-link-existing-facility *ngSwitchCase="80"></app-link-existing-facility>
         <app-item-to-facility-mapping *ngSwitchCase="81"></app-item-to-facility-mapping>
         <app-main-store-and-sub-store

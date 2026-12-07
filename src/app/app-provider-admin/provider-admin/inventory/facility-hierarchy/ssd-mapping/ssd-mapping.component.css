@@ -13,3 +13,10 @@
 .vnote { margin-top: 4px; font-size: 11px; color: var(--amber); max-width: 260px; }
 .asha-count { font-weight: 600; }
 .asha-new { color: var(--violet); font-size: 11px; font-weight: 600; }
+.act-col { display: inline-flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.btn-amber-o { --mdc-outlined-button-label-text-color: var(--amber); --mdc-outlined-button-outline-color: #f5d29a; color: var(--amber) !important; background: #fff; }
+.count-chip.dark { background: var(--amber-soft); color: var(--amber); }
+.emp-fix { color: var(--violet); font-weight: 600; }
+.emp-fix .strike { text-decoration: line-through; color: var(--ink-3); font-weight: 400; }
+.inactive { color: #64748b; }
+.btn-violet-o { --mdc-outlined-button-label-text-color: var(--violet); --mdc-outlined-button-outline-color: #d8c8fb; color: var(--violet) !important; background: #fff; margin-top: 6px; }

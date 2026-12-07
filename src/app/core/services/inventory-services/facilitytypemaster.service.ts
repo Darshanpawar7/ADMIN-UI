@@ -218,6 +218,41 @@ export class FacilityMasterService {
     });
   }
 
+  /** Register (create) SSD ASHAs by MCTS id, anywhere in the district (Sync ASHA API). */
+  registerSsdAshas(
+    distId: number,
+    mctsIds: string[],
+    serviceProviderID: any,
+    replaceEmployeeId = false,
+  ) {
+    return this.http.post(environment.syncSsdAshaUrl, {
+      distId: distId,
+      mctsIds: mctsIds,
+      allPages: true,
+      limit: 500,
+      replaceEmployeeId: replaceEmployeeId,
+      serviceProviderID: serviceProviderID ? Number(serviceProviderID) : null,
+    });
+  }
+
+  /** Register (create) SSD ANMs / CHOs by emp_id (Sync ANM / CHO API). */
+  registerSsdAnms(
+    districtName: string,
+    empIds: string[],
+    serviceProviderID: any,
+    replaceEmployeeId = false,
+  ) {
+    return this.http.post(environment.syncSsdAnmUrl, {
+      districtName: districtName,
+      designation: 'ALL',
+      empIds: empIds,
+      allPages: true,
+      limit: 500,
+      replaceEmployeeId: replaceEmployeeId,
+      serviceProviderID: serviceProviderID ? Number(serviceProviderID) : null,
+    });
+  }
+
   previewSsdMapping(body: any) {
     return this.http.post(environment.previewSsdMappingUrl, body);
   }
