@@ -1,0 +1,88 @@
+<div class="container-fluid">
+  <div class="row">
+    <div
+      class="col-xs-12 col-sm-12 col-md-12 col-lg-12 d-flex justify-content-between align-items-center"
+    >
+      <h4>
+        <strong>{{ pageTitle }}</strong>
+      </h4>
+      <a
+        *ngIf="screen === 'raise'"
+        href="javascript:void(0)"
+        class="my-indents-link"
+        (click)="openMyIndents.emit()"
+        >My indents</a
+      >
+    </div>
+    <form #searchForm="ngForm" autocomplete="off" class="col-12 row">
+      <div class="col-3">
+        <mat-form-field [style.width]="'100%'" class="hide_underline">
+          <mat-label>Serviceline</mat-label>
+          <mat-select
+            [(ngModel)]="service"
+            name="services"
+            (selectionChange)="getStates(service)"
+            required
+          >
+            <mat-option *ngFor="let item of services" [value]="item">
+              {{ item.serviceName }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="col-3">
+        <mat-form-field [style.width]="'100%'" class="hide_underline">
+          <mat-label>State</mat-label>
+          <mat-select
+            [(ngModel)]="state"
+            name="state"
+            [disabled]="stateLocked"
+            (selectionChange)="onStateChange(state)"
+            required
+          >
+            <mat-option *ngFor="let item of states" [value]="item">
+              {{ item.stateName }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="col-3">
+        <mat-form-field [style.width]="'100%'" class="hide_underline">
+          <mat-label>District</mat-label>
+          <mat-select
+            [(ngModel)]="district"
+            name="district"
+            [disabled]="districtLocked || !state"
+            (selectionChange)="onDistrictChange(district)"
+            required
+          >
+            <mat-option *ngFor="let item of districts" [value]="item">
+              {{ item.districtName }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="col-3">
+        <mat-form-field [style.width]="'100%'" class="hide_underline">
+          <mat-label>Block</mat-label>
+          <mat-select
+            [(ngModel)]="block"
+            name="block"
+            [disabled]="blockLocked || !district"
+            required
+          >
+            <mat-option *ngFor="let item of blocks" [value]="item">
+              {{ item.blockName }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+    </form>
+    <div class="col-12" *ngIf="screen === 'raise' && service">
+      <app-raise-indent
+        [userID]="userID"
+        [serviceID]="service?.serviceID"
+      ></app-raise-indent>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,318 @@
+<div class="raise-indent">
+  <div *ngIf="loadError" class="notice">
+    {{ loadError }}
+  </div>
+
+  <ng-container *ngIf="!loadError">
+    <div *ngIf="apiUnavailable" class="notice">
+      Indent service is not available yet{{ apiMessage ? ': ' + apiMessage : '' }}.
+      Store details, item lists and Save / Submit will work once the backend
+      Indent API is deployed.
+    </div>
+    <div *ngIf="noFromStore" class="notice">
+      No store is set up at your location for this serviceline, so the indent
+      cannot be saved. Ask the Super Admin to create your store.
+    </div>
+    <div *ngIf="noAdminAbove" class="notice">
+      No {{ submitTo || 'admin' }} admin is mapped above you for this
+      serviceline, so the indent cannot be sent. Ask the Super Admin to map one.
+    </div>
+
+    <!-- Card 1: header and item picker -->
+    <section class="card">
+      <div class="grid four">
+        <div class="field">
+          <label>Indent no.</label>
+          <div class="readonly">{{ indentNumber || 'Auto on submit' }}</div>
+        </div>
+        <div class="field">
+          <label>Indent date</label>
+          <div class="readonly">{{ indentDate | date: 'dd/MM/yyyy' }}</div>
+        </div>
+        <div class="field">
+          <label>From store</label>
+          <mat-select
+            *ngIf="fromStores.length > 1; else fromReadonly"
+            class="box"
+            [(ngModel)]="fromFacilityId"
+            name="fromFacilityId"
+            placeholder="Select store"
+          >
+            <mat-option
+              *ngFor="let store of fromStores"
+              [value]="store.facilityID"
+            >
+              {{ storeLabel(store) }}
+            </mat-option>
+          </mat-select>
+          <ng-template #fromReadonly>
+            <div class="readonly">
+              {{ hierarchyLoading ? 'Loading...' : fromStoreName || '-' }}
+            </div>
+          </ng-template>
+        </div>
+        <div class="field">
+          <label>To store</label>
+          <mat-select
+            *ngIf="toStores.length > 1; else toReadonly"
+            class="box"
+            [(ngModel)]="toStore"
+            name="toStore"
+            placeholder="Select store"
+          >
+            <mat-option *ngFor="let option of toStores" [value]="option">
+              {{ toStoreLabel(option) }}
+            </mat-option>
+          </mat-select>
+          <ng-template #toReadonly>
+            <div class="readonly">
+              {{ hierarchyLoading ? 'Loading...' : toStoreLabel(toStore) || '-' }}
+            </div>
+          </ng-template>
+        </div>
+      </div>
+
+      <div class="type-row">
+        <label>Indent type <span class="required">*</span></label>
+        <mat-button-toggle-group
+          [value]="indentType"
+          (change)="onIndentTypeChange($event.value)"
+          class="type-toggle"
+        >
+          <mat-button-toggle
+            *ngFor="let type of indentTypes"
+            [value]="type"
+          >
+            {{ indentTypeLabel(type) }}
+          </mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
+
+      <!-- Consumables / Medicines -->
+      <div class="grid three" *ngIf="isItems">
+        <div class="field">
+          <label>Item class</label>
+          <mat-select
+            class="box"
+            [(ngModel)]="itemClass"
+            name="itemClass"
+            placeholder="All classes"
+            (selectionChange)="onItemClassChange()"
+          >
+            <mat-option value="">All classes</mat-option>
+            <mat-option *ngFor="let cls of itemClasses" [value]="cls">
+              {{ cls }}
+            </mat-option>
+          </mat-select>
+        </div>
+        <div class="field">
+          <label>Category</label>
+          <mat-select
+            class="box"
+            [(ngModel)]="itemCategoryId"
+            name="itemCategoryId"
+            placeholder="All categories"
+            (openedChange)="onCategoryOpened($event)"
+            (selectionChange)="onCategoryChange()"
+          >
+            <mat-option [value]="null">All categories</mat-option>
+            <mat-option
+              *ngFor="let category of categories"
+              [value]="category.itemCategoryId"
+            >
+              {{ category.itemCategoryName }}
+            </mat-option>
+          </mat-select>
+        </div>
+        <div class="field">
+          <label>Search item</label>
+          <input
+            class="box"
+            placeholder="Type item name"
+            [(ngModel)]="itemSearch"
+            name="itemSearch"
+            (ngModelChange)="onItemSearch($event)"
+            [matAutocomplete]="itemAuto"
+            autocomplete="off"
+          />
+          <mat-autocomplete
+            #itemAuto="matAutocomplete"
+            [displayWith]="itemLabel"
+            (optionSelected)="onItemSelected($event.option.value)"
+          >
+            <mat-option *ngFor="let item of items" [value]="item">
+              {{ item.itemName }}
+              <small class="muted">
+                ({{ item.itemCode }}) · Stock {{ item.currentStock }}
+              </small>
+              <span *ngIf="item.belowThreshold" class="below">below Min</span>
+            </mat-option>
+          </mat-autocomplete>
+        </div>
+        <div class="field add-field">
+          <button
+            type="button"
+            class="btn btn-solid"
+            [disabled]="!canAdd"
+            (click)="addLine()"
+          >
+            Add
+          </button>
+        </div>
+      </div>
+
+      <!-- Assets -->
+      <div class="grid two" *ngIf="!isItems">
+        <div class="field">
+          <label>Type of asset</label>
+          <mat-select
+            class="box"
+            [(ngModel)]="assetType"
+            name="assetType"
+            placeholder="All types"
+            (openedChange)="onAssetTypeOpened($event)"
+            (selectionChange)="onAssetTypeChange()"
+          >
+            <mat-option value="">All types</mat-option>
+            <mat-option
+              *ngFor="let type of assetTypes"
+              [value]="type.assetType"
+            >
+              {{ type.assetType }}
+            </mat-option>
+          </mat-select>
+        </div>
+        <div class="field">
+          <label>Asset name</label>
+          <input
+            class="box"
+            placeholder="Type asset name"
+            [(ngModel)]="assetSearch"
+            name="assetSearch"
+            (ngModelChange)="onAssetSearch($event)"
+            [matAutocomplete]="assetAuto"
+            autocomplete="off"
+          />
+          <mat-autocomplete
+            #assetAuto="matAutocomplete"
+            [displayWith]="assetLabel"
+            (optionSelected)="onAssetSelected($event.option.value)"
+          >
+            <mat-option *ngFor="let asset of assets" [value]="asset">
+              {{ asset.assetName }}
+              <small class="muted">
+                ({{ asset.assetCode }}) · Stock {{ asset.currentStock }}
+              </small>
+            </mat-option>
+          </mat-autocomplete>
+        </div>
+        <div class="field add-field">
+          <button
+            type="button"
+            class="btn btn-solid"
+            [disabled]="!canAdd"
+            (click)="addLine()"
+          >
+            Add
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Card 2: items requested -->
+    <section class="card">
+      <h5 class="card-title">Items requested</h5>
+
+      <div class="table-wrap">
+        <table class="lines">
+          <thead>
+            <tr>
+              <th class="num">#</th>
+              <th>{{ isItems ? 'Item' : 'Asset' }}</th>
+              <th>Current stock</th>
+              <th>Threshold (Min)</th>
+              <th>Requested qty <span class="required">*</span></th>
+              <th>Required by</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="lines.length === 0">
+              <td colspan="7" class="muted empty">
+                {{
+                  isItems
+                    ? 'No items added yet. Search an item above and click Add.'
+                    : 'No assets added yet. Search an asset above and click Add.'
+                }}
+              </td>
+            </tr>
+            <tr *ngFor="let line of lines; let i = index">
+              <td class="num">{{ i + 1 }}</td>
+              <td [title]="line.detail">
+                {{ line.name }}
+                <div *ngIf="line.error" class="line-error">{{ line.error }}</div>
+              </td>
+              <td>
+                <span [class.below-text]="line.belowThreshold">
+                  {{ line.currentStock ?? '-' }}
+                  <ng-container *ngIf="line.belowThreshold">(below Min)</ng-container>
+                </span>
+              </td>
+              <td>{{ line.thresholdLevel ?? '-' }}</td>
+              <td>
+                <input
+                  class="box cell"
+                  type="number"
+                  min="1"
+                  step="1"
+                  [(ngModel)]="line.requestedQty"
+                  [name]="'qty' + i"
+                  [class.invalid]="line.requestedQty !== null && !isQtyValid(line)"
+                  autocomplete="off"
+                />
+              </td>
+              <td>
+                <input
+                  class="box cell"
+                  type="date"
+                  [min]="minRequiredByDate"
+                  [(ngModel)]="line.requiredByDate"
+                  [name]="'date' + i"
+                  [class.invalid]="!isDateValid(line)"
+                />
+              </td>
+              <td>
+                <input
+                  class="box cell"
+                  [(ngModel)]="line.remarks"
+                  [name]="'remarks' + i"
+                  maxlength="250"
+                  autocomplete="off"
+                />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="btn btn-outline"
+          [disabled]="!canSave"
+          (click)="saveDraft()"
+        >
+          Save draft
+        </button>
+        <button
+          type="button"
+          class="btn btn-solid"
+          [disabled]="!canSave"
+          (click)="submit()"
+        >
+          Submit{{ submitTo ? ' to ' + submitTo : '' }}
+        </button>
+      </div>
+    </section>
+  </ng-container>
+</div>

@@ -69,6 +69,19 @@ export class CommonServices {
   }
 
   /*
+   * Locations assigned to the logged-in admin in Provider Admin–Provider
+   * Mapping, as a ready dropdown tree (serviceline → state → district →
+   * block) with stateLocked / districtLocked / blockLocked flags.
+   */
+  getAdminLocationOptions(userID: any, serviceID?: any) {
+    const body: any = { userID: userID };
+    if (serviceID != null) {
+      body.serviceID = serviceID;
+    }
+    return this.http.post(environment.getAdminLocationOptionsUrl, body);
+  }
+
+  /*
    * Success and Error Handlers
    */
 

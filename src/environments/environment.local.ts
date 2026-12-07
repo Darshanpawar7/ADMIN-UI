@@ -163,6 +163,7 @@ export const environment = {
   saveUrl: `${adminBaseUrl}m/role/configWrap`,
 
   getStatesUrl: `${adminBaseUrl}m/role/stateNew`,
+  getAdminLocationOptionsUrl: `${adminBaseUrl}m/role/locationOptions`,
   getServiceLinesUrl: `${adminBaseUrl}m/role/serviceNew`,
   get_State_new_Url: `${adminBaseUrl}m/role/stateNew`,
   get_Service_new_Url: `${adminBaseUrl}m/role/serviceNew`,
