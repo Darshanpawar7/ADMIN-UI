@@ -30,6 +30,9 @@ import { FacilityCreationComponent } from './facility-hierarchy/facility-creatio
 import { ItemToFacilityMappingComponent } from './item-to-facility-mapping/item-to-facility-mapping.component';
 import { IndentPageComponent } from './indent/indent-page/indent-page.component';
 import { RaiseIndentComponent } from './indent/raise-indent/raise-indent.component';
+import { MyIndentsComponent } from './indent/my-indents/my-indents.component';
+import { IndentDetailComponent } from './indent/indent-detail/indent-detail.component';
+import { IndentRegisterComponent } from './indent/indent-register/indent-register.component';
 
 @NgModule({
   declarations: [
@@ -56,6 +59,9 @@ import { RaiseIndentComponent } from './indent/raise-indent/raise-indent.compone
     ItemToFacilityMappingComponent,
     IndentPageComponent,
     RaiseIndentComponent,
+    MyIndentsComponent,
+    IndentDetailComponent,
+    IndentRegisterComponent,
   ],
   imports: [
     CommonModule,

@@ -20,10 +20,12 @@
  */
 import {
   Component,
+  EventEmitter,
   Input,
   OnChanges,
   OnDestroy,
   OnInit,
+  Output,
   SimpleChanges,
 } from '@angular/core';
 import { Subject, Subscription } from 'rxjs';
@@ -74,10 +76,18 @@ export class RaiseIndentComponent implements OnInit, OnChanges, OnDestroy {
   @Input() userID: any;
   /** Serviceline chosen on the Indent page. */
   @Input() serviceID: any;
+  /** A Draft to edit (from My Indents); null raises a new indent. */
+  @Input() draftId: any = null;
+  /** Emitted after a Draft opened through draftId is saved or submitted. */
+  @Output() saved = new EventEmitter<{ submitted: boolean }>();
 
   readonly itemClasses = ['Medicines', 'Consumables'];
   readonly indentTypes: IndentType[] = ['CONSUMABLES_MEDICINES', 'ASSETS'];
-  readonly indentDate = this.today();
+  indentDate = this.today();
+  /** True while the Draft in draftId is loading. */
+  draftLoading = false;
+  /** Header remarks of the Draft, sent back unchanged on save. */
+  private draftRemarks: string | null = null;
 
   /** True while indent/adminHierarchy is loading. */
   hierarchyLoading = false;
@@ -137,7 +147,10 @@ export class RaiseIndentComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges) {
     // Each serviceline can have its own store and its own admin above.
-    if (changes['serviceID'] || changes['userID']) {
+    if (changes['serviceID'] || changes['userID'] || changes['draftId']) {
+      if (changes['draftId']) {
+        this.resetForm();
+      }
       this.loadAdminHierarchy();
     }
   }
@@ -230,9 +243,11 @@ export class RaiseIndentComponent implements OnInit, OnChanges, OnDestroy {
         this.hierarchyLoading = false;
         if (response?.statusCode !== 200 || !response.data) {
           this.showFormWithoutHierarchy(response?.errorMessage);
-          return;
+        } else {
+          this.applyHierarchy(response.data);
         }
-        this.applyHierarchy(response.data);
+        // The Draft's To store is matched against the hierarchy's options.
+        this.loadDraft();
       },
       () => {
         if (this.userID !== userID || this.serviceID !== serviceID) {
@@ -240,8 +255,110 @@ export class RaiseIndentComponent implements OnInit, OnChanges, OnDestroy {
         }
         this.hierarchyLoading = false;
         this.showFormWithoutHierarchy();
+        this.loadDraft();
       },
     );
+  }
+
+  /** Fills the form from the Draft in draftId (GET indent/{indentId}). */
+  private loadDraft() {
+    const draftId = this.draftId;
+    if (draftId == null || this.loadError) {
+      return;
+    }
+    this.draftLoading = true;
+    this.indentService.getIndent(draftId).subscribe(
+      (response: any) => {
+        if (this.draftId !== draftId) {
+          return;
+        }
+        this.draftLoading = false;
+        if (response?.statusCode !== 200 || !response.data) {
+          this.alertService.alert(
+            response?.errorMessage || 'Could not load the draft',
+            'error',
+          );
+          return;
+        }
+        this.applyDraft(response.data);
+      },
+      (err: any) => {
+        if (this.draftId !== draftId) {
+          return;
+        }
+        this.draftLoading = false;
+        this.alertService.alert(
+          err?.error?.errorMessage || 'Could not load the draft',
+          'error',
+        );
+      },
+    );
+  }
+
+  private applyDraft(indent: any) {
+    if (indent.status && indent.status !== 'Draft') {
+      this.alertService.alert(
+        `Indent ${indent.indentNumber || ''} is ${indent.status}; only a Draft can be edited.`,
+        'error',
+      );
+      return;
+    }
+    this.indentId = indent.indentId;
+    this.indentNumber = indent.indentNumber || null;
+    this.indentDate = indent.indentDate || this.indentDate;
+    this.draftRemarks = indent.remarks ?? null;
+    this.indentType =
+      indent.indentType === 'ASSETS' ? 'ASSETS' : 'CONSUMABLES_MEDICINES';
+    this.resetPicker();
+    if (indent.fromFacilityId != null) {
+      this.fromFacilityId = indent.fromFacilityId;
+    }
+    const toUserId = indent.toUserId ?? indent.toUserID;
+    this.toStore =
+      this.toStores.find(
+        (option) =>
+          String(option.facilityID) === String(indent.toFacilityId) &&
+          (toUserId == null || String(option.adminUserID) === String(toUserId)),
+      ) ||
+      this.toStores.find(
+        (option) => String(option.facilityID) === String(indent.toFacilityId),
+      ) ||
+      this.toStore;
+    this.lines = (indent.items || []).map((item: any) => this.toLine(item));
+  }
+
+  /** One line of GET indent/{indentId} as a row of "Items requested". */
+  private toLine(item: any): IndentLine {
+    const common = {
+      currentStock: item.currentStock,
+      requestedQty: item.requestedQty ?? null,
+      requiredByDate: item.requiredByDate
+        ? String(item.requiredByDate).slice(0, 10)
+        : '',
+      remarks: item.remarks || '',
+    };
+    if (item.lineType === 'ASSET' || item.assetCategoryId != null) {
+      return {
+        lineType: 'ASSET',
+        assetCategoryId: item.assetCategoryId,
+        name: item.assetName || '',
+        detail: item.assetType || '',
+        thresholdLevel: null,
+        belowThreshold: false,
+        ...common,
+      };
+    }
+    return {
+      lineType: 'ITEM',
+      itemId: item.itemId,
+      name: item.itemName || '',
+      detail: [item.itemCode, item.itemCategoryName]
+        .filter(Boolean)
+        .join(' · '),
+      thresholdLevel: item.thresholdLevel,
+      belowThreshold: !!item.belowThreshold,
+      ...common,
+    };
   }
 
   private applyHierarchy(data: any) {
@@ -551,6 +668,11 @@ export class RaiseIndentComponent implements OnInit, OnChanges, OnDestroy {
 
   // ---------- Lines ----------
 
+  /** Delete clicked on a row: drop that line (saved on the next Save). */
+  removeLine(index: number) {
+    this.lines = this.lines.filter((_, i) => i !== index);
+  }
+
   isQtyValid(line: IndentLine): boolean {
     const qty = Number(line.requestedQty);
     return (
@@ -618,7 +740,7 @@ export class RaiseIndentComponent implements OnInit, OnChanges, OnDestroy {
       indentId: this.indentId,
       indentType: this.indentType,
       submit: submit,
-      remarks: null,
+      remarks: this.draftRemarks,
       // From / To come from indent/adminHierarchy; the backend checks them
       // against the same hierarchy (API Doc: Raise Indent (Admin)).
       serviceID: this.serviceID,
@@ -648,6 +770,7 @@ export class RaiseIndentComponent implements OnInit, OnChanges, OnDestroy {
           return;
         }
         const indent = response.data || {};
+        const editingDraft = this.draftId != null;
         if (submit) {
           this.alertService.alert(
             `Indent ${indent.indentNumber || ''} submitted to ${indent.toStoreName || this.toStore?.storeName || 'the store above'}`,
@@ -661,6 +784,9 @@ export class RaiseIndentComponent implements OnInit, OnChanges, OnDestroy {
             `Draft ${indent.indentNumber || ''} saved`,
             'success',
           );
+        }
+        if (editingDraft) {
+          this.saved.emit({ submitted: submit });
         }
       },
       (err: any) => {
@@ -696,6 +822,8 @@ export class RaiseIndentComponent implements OnInit, OnChanges, OnDestroy {
   resetForm() {
     this.indentId = null;
     this.indentNumber = null;
+    this.indentDate = this.today();
+    this.draftRemarks = null;
     this.lines = [];
     this.resetPicker();
   }

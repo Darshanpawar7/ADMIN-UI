@@ -84,5 +84,19 @@
         [serviceID]="service?.serviceID"
       ></app-raise-indent>
     </div>
+    <div class="col-12" *ngIf="screen === 'my' && service">
+      <app-my-indents
+        [userID]="userID"
+        [serviceID]="service?.serviceID"
+      ></app-my-indents>
+    </div>
+    <div class="col-12" *ngIf="screen === 'register' && service">
+      <app-indent-register
+        [serviceID]="service?.serviceID"
+        [stateId]="state?.stateID"
+        [districtId]="district?.districtID"
+        [blockId]="block?.blockID"
+      ></app-indent-register>
+    </div>
   </div>
 </div>

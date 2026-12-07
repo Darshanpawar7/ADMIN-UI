@@ -13,6 +13,7 @@
       No store is set up at your location for this serviceline, so the indent
       cannot be saved. Ask the Super Admin to create your store.
     </div>
+    <div *ngIf="draftLoading" class="notice">Loading draft...</div>
     <div *ngIf="noAdminAbove" class="notice">
       No {{ submitTo || 'admin' }} admin is mapped above you for this
       serviceline, so the indent cannot be sent. Ask the Super Admin to map one.
@@ -234,11 +235,12 @@
               <th>Requested qty <span class="required">*</span></th>
               <th>Required by</th>
               <th>Remarks</th>
+              <th class="action-col">Action</th>
             </tr>
           </thead>
           <tbody>
             <tr *ngIf="lines.length === 0">
-              <td colspan="7" class="muted empty">
+              <td colspan="8" class="muted empty">
                 {{
                   isItems
                     ? 'No items added yet. Search an item above and click Add.'
@@ -289,6 +291,16 @@
                   maxlength="250"
                   autocomplete="off"
                 />
+              </td>
+              <td class="action-col">
+                <button
+                  type="button"
+                  class="link-danger"
+                  [disabled]="saving"
+                  (click)="removeLine(i)"
+                >
+                  Delete
+                </button>
               </td>
             </tr>
           </tbody>
