@@ -33,6 +33,12 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatSort } from '@angular/material/sort';
 import { finalize } from 'rxjs/operators';
+import {
+  MCI_NMC_PATTERN,
+  SPECIALIST_TYPES,
+  normaliseMciNmc,
+  trimOrNull,
+} from './clinical-specialist.model';
 import { EmployeeMasterNewServices } from 'src/app/app-provider-admin/provider-admin/activities/services/employee-master-new-services.service';
 import { dataService } from 'src/app/core/services/dataService/data.service';
 import { ConfirmationDialogsService } from 'src/app/core/services/dialog/confirmation.service';
@@ -135,6 +141,16 @@ export class EmployeeMasterNewComponent implements OnInit {
   confirmMessage: any;
   panelOpenState = true;
   userType = false;
+  /** External users only: shows the specialist form instead of the employee one. */
+  isClinicalSpecialist = false;
+  readonly specialistTypes = SPECIALIST_TYPES;
+  readonly mciNmcPattern = MCI_NMC_PATTERN;
+  // Clinical specialist fields, shown when the checkbox is ticked.
+  whatsAppNo: any;
+  specialistType: any;
+  registrationNo: any;
+  placeOfWork: any;
+  specialisation: any;
   manipulateEMpIDAndDOJ = false;
   setDoj: any;
   patchDojOnEdit: any;
@@ -193,6 +209,8 @@ export class EmployeeMasterNewComponent implements OnInit {
   passwordPattern =
     /^(?=.*[0-9])(?=.*[A-Z])(?=.*[!@#$%^&*])[a-zA-Z0-9!@#$%^&*]{8,12}$/;
   mobileNoPattern = /^[1-9][0-9]{9}/;
+  // Indian mobile numbers: 10 digits, starting with 6, 7, 8 or 9.
+  indianMobilePattern = /^[6-9][0-9]{9}$/;
   healthIDPattern = /^[a-zA-Z][a-zA-Z0-9.]+$/;
 
   @ViewChild('userCreationForm')
@@ -320,6 +338,7 @@ export class EmployeeMasterNewComponent implements OnInit {
     this.formMode = true;
     this.editMode = false;
     this.userType = false;
+    this.isClinicalSpecialist = false;
     this.resetDob();
 
     this.employeeMasterNewService.getCommonRegistrationData().subscribe(
@@ -401,6 +420,7 @@ export class EmployeeMasterNewComponent implements OnInit {
           this.refreshFilteredData(this.searchResult);
           this.showTable();
           this.resetAllFlags();
+          this.isClinicalSpecialist = false;
         }
       });
   }
@@ -913,8 +933,19 @@ export class EmployeeMasterNewComponent implements OnInit {
   /*
    * Reset all the forms
    */
+  private clearClinicalSpecialistFields() {
+    this.whatsAppNo = null;
+    this.specialistType = null;
+    this.registrationNo = null;
+    this.placeOfWork = null;
+    this.specialisation = null;
+  }
+
   resetAllForms() {
     this.userCreationForm.resetForm();
+    // The specialist fields leave the form while unticked, so resetForm
+    // can miss them; clear them so they don't carry over to the next user.
+    this.clearClinicalSpecialistFields();
     this.demographicsDetailsForm.resetForm();
     this.communicationDetailsForm.resetForm();
     this.resetDob();
@@ -923,8 +954,22 @@ export class EmployeeMasterNewComponent implements OnInit {
     this.userCreationForm.form.patchValue({
       userType: false,
     });
+    this.isClinicalSpecialist = false;
   }
+
+  /** Ticking picks External User, as the radio would. */
+  onClinicalSpecialistChange() {
+    if (this.isClinicalSpecialist && !this.userType) {
+      this.userType = true;
+      this.changeUserType(true);
+    }
+  }
+
   changeUserType(flag: any) {
+    // Clinical specialists are external users only.
+    if (!flag) {
+      this.isClinicalSpecialist = false;
+    }
     this.manipulateEMpIDAndDOJ = flag;
     this.employee_ID = null;
     this.doj = null;
@@ -994,6 +1039,14 @@ export class EmployeeMasterNewComponent implements OnInit {
       isPresent: this.isPresent,
       isPermanent: this.isPermanent,
       isExternal: userFormValue.userType,
+      isClinicianSpecialist: this.isClinicalSpecialist,
+      ...(this.isClinicalSpecialist && {
+        whatsAppNo: userFormValue.whatsAppNo,
+        specialistType: userFormValue.specialistType,
+        registrationNo: normaliseMciNmc(userFormValue.registrationNo),
+        placeOfWork: trimOrNull(userFormValue.placeOfWork),
+        specialisation: trimOrNull(userFormValue.specialisation),
+      }),
     };
     console.log('add objects', tempObj);
     // this.objs.push(tempObj);
@@ -1297,7 +1350,17 @@ export class EmployeeMasterNewComponent implements OnInit {
         cityID: '1',
         serviceProviderID: this.serviceProviderID,
         isExternal: this.objs.data[i].isExternal,
+        isClinicianSpecialist: !!this.objs.data[i].isClinicianSpecialist,
       };
+      if (this.objs.data[i].isClinicianSpecialist) {
+        Object.assign(tempObj, {
+          whatsAppNo: this.objs.data[i].whatsAppNo,
+          specialistType: this.objs.data[i].specialistType,
+          registrationNo: this.objs.data[i].registrationNo,
+          placeOfWork: this.objs.data[i].placeOfWork,
+          specialisation: this.objs.data[i].specialisation,
+        });
+      }
       if (this.objs.data[i].dob) {
         const dob = new Date(this.objs.data[i].dob);
         dob.setHours(0, 0, 0, 0);
@@ -1330,6 +1393,7 @@ export class EmployeeMasterNewComponent implements OnInit {
   }
 
   showEditForm() {
+    this.isClinicalSpecialist = false;
     this.tableMode = false;
     this.formMode = true;
     this.editMode = true;

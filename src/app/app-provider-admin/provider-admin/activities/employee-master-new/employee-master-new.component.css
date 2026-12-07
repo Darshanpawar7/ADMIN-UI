@@ -54,3 +54,6 @@ ul li div {
   height: 660px;
   overflow-y: auto;
 }
+.clinical-specialist-toggle {
+  margin: 0 0 15px 10px;
+}

@@ -13,6 +13,9 @@
       <button mat-menu-item (click)="show('27')">Employee Master</button>
       <button mat-menu-item (click)="show('28')">Language Mapping</button>
       <button mat-menu-item (click)="show('32')">Work Location Mapping</button>
+      <button mat-menu-item (click)="show('92')">
+        Clinical Specialist Work Location Mapping
+      </button>
       <button mat-menu-item (click)="show('59')">Specialist Mapping</button>
       <button mat-menu-item (click)="show('4')">
         Call Disposition Type Master
@@ -227,6 +230,9 @@
         <app-work-location-mapping
           *ngSwitchCase="32"
         ></app-work-location-mapping>
+        <app-clinical-specialist-work-location-mapping
+          *ngSwitchCase="92"
+        ></app-clinical-specialist-work-location-mapping>
         <app-specialist-mapping *ngSwitchCase="59"></app-specialist-mapping>
         <app-call-disposition-type-master
           *ngSwitchCase="4"

@@ -204,6 +204,16 @@
     class="create-user-form"
     style="margin: 35px 10px 0px 10px"
   >
+    <!-- Create only. Ticking it picks External User and shows the
+         specialist fields under User Details. -->
+    <div class="clinical-specialist-toggle" *ngIf="!editMode">
+      <mat-checkbox
+        color="primary"
+        [(ngModel)]="isClinicalSpecialist"
+        (change)="onClinicalSpecialistChange()"
+        >Clinical Specialist</mat-checkbox
+      >
+    </div>
     <mat-accordion>
       <mat-expansion-panel (opened)="(true)">
         <mat-expansion-panel-header>
@@ -587,6 +597,90 @@
                       >{{ item.name }}</mat-option
                     >
                   </mat-select>
+                </mat-form-field>
+              </div>
+            </div>
+            <!-- Removed, not hidden, when unticked, so they don't count
+                 towards the form's validity. -->
+            <div class="col-12 row" *ngIf="isClinicalSpecialist">
+              <div class="col-3 m-t-20">
+                <mat-form-field class="width100" appMyMobileNumberWithCopyPaste>
+                  <mat-label>WhatsApp No.</mat-label>
+                  <input
+                    matInput
+                    [(ngModel)]="whatsAppNo"
+                    name="whatsAppNo"
+                    minlength="10"
+                    maxlength="10"
+                    #whatsApp="ngModel"
+                    [pattern]="indianMobilePattern"
+                    inputmode="numeric"
+                    required
+                  />
+                  <mat-hint>
+                    <span
+                      class="errorText"
+                      [hidden]="!whatsApp.hasError('pattern')"
+                      >Enter a valid 10 digit Indian mobile number (starts
+                      with 6-9)</span
+                    >
+                  </mat-hint>
+                </mat-form-field>
+              </div>
+              <div class="col-3 m-t-20">
+                <mat-form-field class="width100">
+                  <mat-label>Specialist Type</mat-label>
+                  <mat-select
+                    [(ngModel)]="specialistType"
+                    name="specialistType"
+                    required
+                  >
+                    <mat-option
+                      *ngFor="let item of specialistTypes"
+                      [value]="item.code"
+                      >{{ item.label }}</mat-option
+                    >
+                  </mat-select>
+                </mat-form-field>
+              </div>
+              <div class="col-3 m-t-20">
+                <mat-form-field class="width100">
+                  <mat-label>MCI/NMC Reg. No.</mat-label>
+                  <input
+                    matInput
+                    [(ngModel)]="registrationNo"
+                    name="registrationNo"
+                    maxlength="30"
+                    #regNo="ngModel"
+                    [pattern]="mciNmcPattern"
+                  />
+                  <mat-hint>
+                    <span class="errorText" [hidden]="!regNo.hasError('pattern')"
+                      >Letters and digits, separated by / or -</span
+                    >
+                  </mat-hint>
+                </mat-form-field>
+              </div>
+              <div class="col-3 m-t-20">
+                <mat-form-field class="width100">
+                  <mat-label>Place of Work</mat-label>
+                  <input
+                    matInput
+                    [(ngModel)]="placeOfWork"
+                    name="placeOfWork"
+                    maxlength="100"
+                  />
+                </mat-form-field>
+              </div>
+              <div class="col-3 m-t-20">
+                <mat-form-field class="width100">
+                  <mat-label>Specialisation</mat-label>
+                  <input
+                    matInput
+                    [(ngModel)]="specialisation"
+                    name="specialisation"
+                    maxlength="100"
+                  />
                 </mat-form-field>
               </div>
             </div>
