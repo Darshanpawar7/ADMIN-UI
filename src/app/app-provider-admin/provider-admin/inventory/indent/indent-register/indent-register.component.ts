@@ -146,6 +146,8 @@ export class IndentRegisterComponent implements OnChanges {
 
   private filter(): RegisterFilter {
     return {
+      // admin scope = adminHierarchy stores of this serviceline and below
+      serviceID: this.serviceID,
       stateId: this.stateId,
       districtId: this.districtId,
       blockId: this.blockId,

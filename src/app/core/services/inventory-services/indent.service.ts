@@ -25,6 +25,7 @@ import { ConfigService } from '../config/config.service';
 
 /** Filters of the Indent Register (API 20 / 21). */
 export interface RegisterFilter {
+  serviceID?: any;
   stateId?: any;
   districtId?: any;
   blockId?: any;
