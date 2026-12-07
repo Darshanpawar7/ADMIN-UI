@@ -89,7 +89,7 @@
       </button>
       <button class="kpi" [class.active]="filter === 'NO_PHONE'" (click)="setFilter('NO_PHONE')">
         <span class="kpi-icon k-grey"><mat-icon>phone_disabled</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.NO_PHONE || 0 }}</span><span class="kpi-label">Phone not in SSD list</span></span>
+        <span class="kpi-body"><span class="kpi-value">{{ summary.NO_PHONE || 0 }}</span><span class="kpi-label">Phone missing / invalid in SSD</span></span>
       </button>
       <button class="kpi" [class.active]="filter === 'NEEDS_ATTENTION'" (click)="setFilter('NEEDS_ATTENTION')">
         <span class="kpi-icon k-grey"><mat-icon>report_problem</mat-icon></span>
@@ -155,7 +155,7 @@
                   <div class="meta">
                     <mat-icon class="tiny">call</mat-icon>
                     <span class="mono" *ngIf="r.mobile">{{ r.mobile }}</span>
-                    <span class="no-phone" *ngIf="!r.mobile">Phone not in SSD list</span>
+                    <span class="no-phone" *ngIf="!r.mobile">{{ r.ssdPhone ? 'Invalid phone: ' + r.ssdPhone : 'Phone not in SSD list' }}</span>
                   </div>
                   <div class="ssd-desg" *ngIf="r.ssdDesignation !== r.designation">SSD: {{ r.ssdDesignation }}</div>
                 </div>
