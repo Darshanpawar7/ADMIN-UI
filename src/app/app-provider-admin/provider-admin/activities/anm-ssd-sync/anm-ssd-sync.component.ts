@@ -85,7 +85,7 @@ export class AnmSsdSyncComponent implements OnInit {
     { key: 'SYNCABLE', label: 'Ready to create' },
     { key: 'EMPLOYEE_ID_UPDATE', label: 'Employee ID update' },
     { key: 'NAME_MATCH', label: 'Same name found' },
-    { key: 'NO_PHONE', label: 'Phone missing' },
+    { key: 'NO_PHONE', label: 'Phone missing / invalid' },
     { key: 'NEEDS_ATTENTION', label: 'Needs attention' },
   ];
 
@@ -97,7 +97,7 @@ export class AnmSsdSyncComponent implements OnInit {
     DUPLICATE_EMPLOYEE_ID: 'Duplicate Employee ID',
     UNKNOWN_DESIGNATION: 'Not ANM / CHO',
     INVALID: 'Invalid SSD data',
-    NO_PHONE: 'Phone not in SSD list',
+    NO_PHONE: 'Phone missing / invalid',
     NEED_PHONE_UPDATE: 'Need to update phone number',
     CONTACT_IN_USE: 'Phone used by another user',
     DUPLICATE_PHONE: 'Duplicate phone in SSD',
