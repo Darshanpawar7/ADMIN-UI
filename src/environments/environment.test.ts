@@ -528,6 +528,8 @@ export const environment = {
   getSsdAnmDistrictsUrl: `${adminBaseUrl}ssd/anm/districts`,
   getSsdAnmListUrl: `${adminBaseUrl}ssd/anm/list`,
   syncSsdAnmUrl: `${adminBaseUrl}ssd/anm/sync`,
+  previewSsdMappingUrl: `${adminBaseUrl}ssd/mapping/preview`,
+  applySsdMappingUrl: `${adminBaseUrl}ssd/mapping/apply`,
   getDataUploadErrorExcel: `${adminBaseUrl}download-error-sheet`,
   signatureStatus: `${adminBaseUrl}signature1/status`,
 

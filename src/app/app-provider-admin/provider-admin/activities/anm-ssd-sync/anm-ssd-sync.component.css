@@ -11,3 +11,4 @@
 .actions-col { display: inline-flex; flex-direction: column; gap: 6px; align-items: flex-end; }
 .cache-note { font-size: 11px; color: var(--ink-3); display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .cache-note:hover { color: var(--brand); }
+.no-phone { color: var(--amber); font-size: 11px; font-weight: 600; }

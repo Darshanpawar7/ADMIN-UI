@@ -195,6 +195,72 @@ export class FacilityMasterService {
     return this.http.get(environment.getSsdAnmListUrl, { params });
   }
 
+  /* ---- SSD work location mapping ---- */
+
+  /** Service lines of the admin (same API as Work Location Mapping). */
+  getSsdMapServices(userID: any) {
+    return this.http.post(environment.get_Service_Url_new, { userID: userID });
+  }
+
+  /** States (with providerServiceMapID) of a service line. */
+  getSsdMapStates(userID: any, serviceID: any, isNational: any) {
+    return this.http.post(environment.get_State_Url_new, {
+      userID: userID,
+      serviceID: serviceID,
+      isNational: isNational,
+    });
+  }
+
+  /** Roles of a service line (providerServiceMapID). */
+  getSsdMapRoles(providerServiceMapID: any) {
+    return this.http.post(environment.get_Roles_Url, {
+      providerServiceMapID: providerServiceMapID,
+    });
+  }
+
+  /** Register (create) SSD ASHAs by MCTS id, anywhere in the district (Sync ASHA API). */
+  registerSsdAshas(
+    distId: number,
+    mctsIds: string[],
+    serviceProviderID: any,
+    replaceEmployeeId = false,
+  ) {
+    return this.http.post(environment.syncSsdAshaUrl, {
+      distId: distId,
+      mctsIds: mctsIds,
+      allPages: true,
+      limit: 500,
+      replaceEmployeeId: replaceEmployeeId,
+      serviceProviderID: serviceProviderID ? Number(serviceProviderID) : null,
+    });
+  }
+
+  /** Register (create) SSD ANMs / CHOs by emp_id (Sync ANM / CHO API). */
+  registerSsdAnms(
+    districtName: string,
+    empIds: string[],
+    serviceProviderID: any,
+    replaceEmployeeId = false,
+  ) {
+    return this.http.post(environment.syncSsdAnmUrl, {
+      districtName: districtName,
+      designation: 'ALL',
+      empIds: empIds,
+      allPages: true,
+      limit: 500,
+      replaceEmployeeId: replaceEmployeeId,
+      serviceProviderID: serviceProviderID ? Number(serviceProviderID) : null,
+    });
+  }
+
+  previewSsdMapping(body: any) {
+    return this.http.post(environment.previewSsdMappingUrl, body);
+  }
+
+  applySsdMapping(body: any) {
+    return this.http.post(environment.applySsdMappingUrl, body);
+  }
+
   getFacilityTypesByState(stateID: number) {
     return this.http.post(environment.get_FacilityTypesByState_Url, {
       stateID: stateID,

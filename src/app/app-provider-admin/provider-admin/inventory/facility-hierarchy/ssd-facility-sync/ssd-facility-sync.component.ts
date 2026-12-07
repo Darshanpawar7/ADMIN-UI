@@ -33,6 +33,7 @@ import {
 import { FacilityMasterService } from 'src/app/core/services/inventory-services/facilitytypemaster.service';
 import { dataService } from 'src/app/core/services/dataService/data.service';
 import { ConfirmationDialogsService } from 'src/app/core/services/dialog/confirmation.service';
+import { SSD_DISTRICTS_SORTED } from 'src/app/core/constants/ssd-districts';
 
 /** Words that name a facility type, ignored when comparing names loosely. */
 /** SSD spellings of a sub-centre. */
@@ -72,6 +73,17 @@ interface BlockGroup {
   ssdBlock: string;
   blockID: number | null;
   facilities: any[];
+  /** Villages of the AMRIT block (common-api location/village). */
+  villages: any[];
+  /** Village IDs already mapped to some facility of the block. */
+  mapped: Set<number>;
+}
+
+interface SsdUnit {
+  block: string;
+  facility: string;
+  sub: string;
+  village: string;
 }
 
 interface FacilityRow {
@@ -86,6 +98,13 @@ interface FacilityRow {
   matchType: 'EXACT' | 'POSSIBLE' | 'CREATED' | 'NONE';
   /** Facility rows only: optional parent picked by the user. */
   parentFacilityID: number | null;
+  /** Lowest level (sub-centre): villages to map, and the main village. */
+  villageIDs: number[];
+  mainVillageID: number | null;
+  /** Village names of this unit's ASHAs in SSD (suggestions). */
+  ssdVillages: string[];
+  /** true once villages were chosen by hand (else SSD suggestions are used). */
+  villagesTouched: boolean;
   message: string;
 }
 
@@ -106,6 +125,7 @@ interface FacilityRow {
 export class SsdFacilitySyncComponent implements OnInit {
   /** Where the facility names come from: SSD ASHA list or SSD ANM / CHO list. */
   source: 'ASHA' | 'ANM' = 'ASHA';
+  readonly ssdDistricts = SSD_DISTRICTS_SORTED;
   distId = 6;
   anmDistricts: any[] = [];
   anmDistrictName = '';
@@ -136,7 +156,7 @@ export class SsdFacilitySyncComponent implements OnInit {
   selected = new Set<string>();
 
   /** SSD rows: { block, facility, subFacility } with ASHA counts. */
-  private ssdUnits: { block: string; facility: string; sub: string }[] = [];
+  private ssdUnits: SsdUnit[] = [];
 
   loading = false;
   creating = false;
@@ -150,6 +170,7 @@ export class SsdFacilitySyncComponent implements OnInit {
     'count',
     'existing',
     'type',
+    'villages',
     'status',
     'action',
   ];
@@ -212,7 +233,7 @@ export class SsdFacilitySyncComponent implements OnInit {
       return;
     }
     if (!this.distId || this.distId < 1) {
-      this.alertService.alert('Enter the SSD district ID', 'info');
+      this.alertService.alert('Select the SSD district', 'info');
       return;
     }
     this.loading = true;
@@ -248,7 +269,7 @@ export class SsdFacilitySyncComponent implements OnInit {
       )
       .subscribe(
         (pages: any[]) => {
-          const units: { block: string; facility: string; sub: string }[] = [];
+          const units: SsdUnit[] = [];
           for (const pg of pages) {
             if (pg?.statusCode !== 200 || !pg.data) continue;
             this.ssdDistrictName = pg.data.districtName || this.ssdDistrictName;
@@ -257,6 +278,7 @@ export class SsdFacilitySyncComponent implements OnInit {
                 block: this.clean(r.bphcName),
                 facility: this.clean(r.healthFacility),
                 sub: this.clean(r.healthSubfacility),
+                village: this.clean(r.village),
               });
             }
           }
@@ -271,7 +293,7 @@ export class SsdFacilitySyncComponent implements OnInit {
   }
 
   /** SSD units loaded: match the district, then blocks and facilities. */
-  private useUnits(units: { block: string; facility: string; sub: string }[]) {
+  private useUnits(units: SsdUnit[]) {
     this.ssdUnits = units;
     const n = this.norm(this.ssdDistrictName);
     const d =
@@ -354,7 +376,7 @@ export class SsdFacilitySyncComponent implements OnInit {
       )
       .subscribe(
         (pages: any[]) => {
-          const units: { block: string; facility: string; sub: string }[] = [];
+          const units: SsdUnit[] = [];
           for (const pg of pages) {
             if (pg?.statusCode !== 200 || !pg.data) continue;
             for (const r of pg.data.rows || []) {
@@ -362,6 +384,7 @@ export class SsdFacilitySyncComponent implements OnInit {
                 block: this.clean(r.bphcName),
                 facility: this.clean(r.facilityName),
                 sub: '',
+                village: '',
               });
             }
           }
@@ -404,6 +427,8 @@ export class SsdFacilitySyncComponent implements OnInit {
               ssdBlock: n,
               blockID: b ? b.blockID : null,
               facilities: [],
+              villages: [],
+              mapped: new Set<number>(),
             };
           });
         this.showBlocks = this.groups.some((g) => !g.blockID);
@@ -415,6 +440,8 @@ export class SsdFacilitySyncComponent implements OnInit {
   /** Block mapping changed for one SSD block. */
   onBlockChange(g: BlockGroup) {
     g.facilities = [];
+    g.villages = [];
+    g.mapped = new Set<number>();
     this.loadFacilities(g.blockID ? [g] : []);
   }
 
@@ -426,15 +453,31 @@ export class SsdFacilitySyncComponent implements OnInit {
     this.loading = true;
     forkJoin(
       groups.map((g) =>
-        this.facilityService.getAllFacilitiesByBlock(g.blockID as number).pipe(
-          map((r: any) => (r?.data || []).filter((f: any) => !f.deleted)),
-          catchError(() => of([])),
-        ),
+        forkJoin([
+          this.facilityService
+            .getAllFacilitiesByBlock(g.blockID as number)
+            .pipe(
+              map((r: any) => (r?.data || []).filter((f: any) => !f.deleted)),
+              catchError(() => of([])),
+            ),
+          this.facilityService.getVillages(g.blockID as number).pipe(
+            map((r: any) => r?.data || []),
+            catchError(() => of([])),
+          ),
+          this.facilityService.getMappedVillageIDs(g.blockID as number).pipe(
+            map((r: any) => (Array.isArray(r?.data) ? r.data : [])),
+            catchError(() => of([])),
+          ),
+        ]),
       ),
     )
       .pipe(finalize(() => (this.loading = false)))
       .subscribe((lists: any[]) => {
-        groups.forEach((g, i) => (g.facilities = lists[i]));
+        groups.forEach((g, i) => {
+          g.facilities = lists[i][0];
+          g.villages = lists[i][1];
+          g.mapped = new Set<number>(lists[i][2]);
+        });
         this.buildRows();
       });
   }
@@ -443,6 +486,12 @@ export class SsdFacilitySyncComponent implements OnInit {
     const old = new Map(this.rows.map((r) => [r.key, r]));
     const rows: FacilityRow[] = [];
     const counts = new Map<string, number>();
+    const villages = new Map<string, Set<string>>();
+    const addVillage = (k: string, v: string) => {
+      if (!v) return;
+      if (!villages.has(k)) villages.set(k, new Set<string>());
+      villages.get(k)?.add(v);
+    };
     for (const u of this.ssdUnits) {
       if (!u.block || !u.facility) continue;
       const fKey = this.key(u.block, u.facility);
@@ -450,6 +499,9 @@ export class SsdFacilitySyncComponent implements OnInit {
       if (u.sub && this.norm(u.sub) !== this.norm(u.facility)) {
         const sKey = fKey + '|' + this.norm(u.sub);
         counts.set(sKey, (counts.get(sKey) || 0) + 1);
+        addVillage(sKey, u.village);
+      } else {
+        addVillage(fKey, u.village);
       }
     }
     const seen = new Set<string>();
@@ -474,6 +526,7 @@ export class SsdFacilitySyncComponent implements OnInit {
             counts,
             g,
             old,
+            villages,
           ),
         );
       }
@@ -482,7 +535,17 @@ export class SsdFacilitySyncComponent implements OnInit {
         if (!seen.has(sKey)) {
           seen.add(sKey);
           rows.push(
-            this.makeRow(sKey, 'SUB', u.block, u.sub, fKey, counts, g, old),
+            this.makeRow(
+              sKey,
+              'SUB',
+              u.block,
+              u.sub,
+              fKey,
+              counts,
+              g,
+              old,
+              villages,
+            ),
           );
         }
       }
@@ -501,6 +564,7 @@ export class SsdFacilitySyncComponent implements OnInit {
     counts: Map<string, number>,
     g: BlockGroup | undefined,
     old: Map<string, FacilityRow>,
+    villages: Map<string, Set<string>>,
   ): FacilityRow {
     const prev = old.get(key);
     const facilities = g?.blockID ? g.facilities : [];
@@ -534,6 +598,10 @@ export class SsdFacilitySyncComponent implements OnInit {
       matchedFacilityID: matched ? matched.facilityID : null,
       matchType,
       parentFacilityID: prev?.parentFacilityID ?? null,
+      villageIDs: prev?.villageIDs ?? [],
+      mainVillageID: prev?.mainVillageID ?? null,
+      ssdVillages: Array.from(villages.get(key) || []).sort(),
+      villagesTouched: prev?.villagesTouched ?? false,
       message: '',
     };
   }
@@ -827,11 +895,19 @@ export class SsdFacilitySyncComponent implements OnInit {
       facility.parentFacilityID = parentID;
       facility.mainFacilityID = parentID;
     }
+    // sub-centre level: map villages (chosen by hand, else SSD suggestions)
+    const villageIDs = this.isLowest(r) ? this.effectiveVillages(r) : [];
+    const mainVillageID =
+      villageIDs.length === 0
+        ? null
+        : r.mainVillageID && villageIDs.includes(r.mainVillageID)
+          ? r.mainVillageID
+          : villageIDs[0];
     return this.facilityService
       .createFacilityWithHierarchy({
         facility,
-        villageIDs: null,
-        mainVillageID: null,
+        villageIDs: villageIDs.length ? villageIDs : null,
+        mainVillageID,
         childFacilityIDs: null,
       })
       .pipe(
@@ -839,8 +915,16 @@ export class SsdFacilitySyncComponent implements OnInit {
           if (res?.statusCode === 200 && res.data?.facilityID) {
             r.matchedFacilityID = res.data.facilityID;
             r.matchType = 'CREATED';
-            r.message = `Code ${facility.facilityCode}`;
+            r.message =
+              `Code ${facility.facilityCode}` +
+              (villageIDs.length
+                ? ` · ${villageIDs.length} village(s) mapped`
+                : '');
             g?.facilities.push(res.data);
+            villageIDs.forEach((v) => g?.mapped.add(v));
+            r.villageIDs = villageIDs;
+            r.mainVillageID = mainVillageID;
+            r.villagesTouched = true;
             return true;
           }
           r.message = res?.errorMessage || 'Could not create';
@@ -850,6 +934,234 @@ export class SsdFacilitySyncComponent implements OnInit {
           r.message = e?.error?.errorMessage || 'Could not create';
           return of(false);
         }),
+      );
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Village mapping (sub-centre level)                                   */
+  /* ------------------------------------------------------------------ */
+
+  editor: {
+    row: FacilityRow;
+    facilityID: number | null;
+    villages: any[];
+    selected: Set<number>;
+    own: Set<number>;
+    main: number | null;
+    search: string;
+    loading: boolean;
+    saving: boolean;
+  } | null = null;
+
+  /** Type of the row (chosen, or of the matched facility) is the lowest level (sub-centre). */
+  isLowest(r: FacilityRow): boolean {
+    let typeID = r.facilityTypeID;
+    if (!this.canCreate(r) && r.matchedFacilityID) {
+      const f = (this.group(r)?.facilities || []).find(
+        (x: any) => x.facilityID === r.matchedFacilityID,
+      );
+      typeID = f?.facilityTypeID ?? typeID;
+    }
+    const t = this.facilityTypes.find((x: any) => x.facilityTypeID === typeID);
+    return !!t && t.levelValue === this.maxLevel;
+  }
+
+  /** Block villages whose name matches an SSD village of the row and that are not mapped yet. */
+  suggestedVillages(r: FacilityRow): number[] {
+    const g = this.group(r);
+    if (!g?.villages?.length || r.ssdVillages.length === 0) return [];
+    const names = new Set(r.ssdVillages.map((v) => this.villageKey(v)));
+    return g.villages
+      .filter(
+        (v: any) =>
+          names.has(this.villageKey(v.villageName)) &&
+          !g.mapped.has(v.districtBranchID),
+      )
+      .map((v: any) => v.districtBranchID);
+  }
+
+  effectiveVillages(r: FacilityRow): number[] {
+    return r.villagesTouched ? r.villageIDs : this.suggestedVillages(r);
+  }
+
+  villageName(r: FacilityRow, id: number | null): string {
+    if (!id) return '';
+    const v = (this.group(r)?.villages || []).find(
+      (x: any) => x.districtBranchID === id,
+    );
+    return v ? v.villageName : String(id);
+  }
+
+  /** Loose village key: "Bishnupur one" ≈ "Bishnupur No 1". */
+  private villageKey(s: any): string {
+    return this.norm(s)
+      .replace(/\bno\b/g, '')
+      .replace(/\bone\b/g, '1')
+      .replace(/\btwo\b/g, '2')
+      .replace(/\bthree\b/g, '3')
+      .replace(/\s+/g, '');
+  }
+
+  openVillages(r: FacilityRow) {
+    const g = this.group(r);
+    if (!g?.blockID) return;
+    const existing = !this.canCreate(r) && !!r.matchedFacilityID;
+    const fac = existing
+      ? g.facilities.find((x: any) => x.facilityID === r.matchedFacilityID)
+      : null;
+    const ed = {
+      row: r,
+      facilityID: existing ? r.matchedFacilityID : null,
+      villages: g.villages || [],
+      selected: new Set<number>(existing ? [] : this.effectiveVillages(r)),
+      own: new Set<number>(),
+      main: existing ? fac?.mainVillageID ?? null : r.mainVillageID,
+      search: '',
+      loading: existing,
+      saving: false,
+    };
+    this.editor = ed;
+    if (existing) {
+      this.facilityService
+        .getVillageMappingsByFacility(r.matchedFacilityID as number)
+        .pipe(finalize(() => (ed.loading = false)))
+        .subscribe(
+          (res: any) => {
+            const list = Array.isArray(res?.data) ? res.data : [];
+            const ids = list
+              .map((m: any) => m.districtBranchID)
+              .filter((x: any) => !!x);
+            ed.own = new Set<number>(ids);
+            ed.selected = new Set<number>(ids);
+          },
+          () =>
+            this.alertService.alert('Unable to load village mapping', 'error'),
+        );
+    }
+  }
+
+  get editorVillages(): any[] {
+    const ed = this.editor;
+    if (!ed) return [];
+    const q = (ed.search || '').trim().toLowerCase();
+    const sugg = new Set(this.suggestedVillages(ed.row));
+    const mapped = this.group(ed.row)?.mapped || new Set<number>();
+    return ed.villages
+      .filter(
+        (v: any) =>
+          !q ||
+          String(v.villageName).toLowerCase().includes(q) ||
+          String(v.pinCode || '').includes(q),
+      )
+      .map((v: any) => ({
+        ...v,
+        isSelected: ed.selected.has(v.districtBranchID),
+        isSuggested: sugg.has(v.districtBranchID),
+        elsewhere:
+          mapped.has(v.districtBranchID) &&
+          !ed.own.has(v.districtBranchID) &&
+          !ed.selected.has(v.districtBranchID),
+      }))
+      .sort(
+        (a: any, b: any) =>
+          Number(b.isSelected) - Number(a.isSelected) ||
+          Number(b.isSuggested) - Number(a.isSuggested) ||
+          Number(a.elsewhere) - Number(b.elsewhere) ||
+          String(a.villageName).localeCompare(String(b.villageName)),
+      );
+  }
+
+  get editorSuggestedCount(): number {
+    return this.editor ? this.suggestedVillages(this.editor.row).length : 0;
+  }
+
+  toggleVillage(v: any) {
+    const ed = this.editor;
+    if (!ed || v.elsewhere) return;
+    const id = v.districtBranchID;
+    if (ed.selected.has(id)) {
+      ed.selected.delete(id);
+      if (ed.main === id) ed.main = null;
+    } else {
+      ed.selected.add(id);
+    }
+  }
+
+  setMainVillage(v: any, ev: Event) {
+    ev.stopPropagation();
+    const ed = this.editor;
+    if (!ed || v.elsewhere) return;
+    ed.selected.add(v.districtBranchID);
+    ed.main = v.districtBranchID;
+  }
+
+  selectSuggested() {
+    const ed = this.editor;
+    if (!ed) return;
+    this.suggestedVillages(ed.row).forEach((id) => ed.selected.add(id));
+  }
+
+  clearVillages() {
+    if (!this.editor) return;
+    this.editor.selected.clear();
+    this.editor.main = null;
+  }
+
+  closeVillages() {
+    this.editor = null;
+  }
+
+  saveVillages() {
+    const ed = this.editor;
+    if (!ed) return;
+    const ids = Array.from(ed.selected);
+    const main =
+      ids.length === 0
+        ? null
+        : ed.main && ed.selected.has(ed.main)
+          ? ed.main
+          : ids[0];
+    const r = ed.row;
+    if (!ed.facilityID) {
+      // not created yet: kept on the row and sent with the create
+      r.villageIDs = ids;
+      r.mainVillageID = main;
+      r.villagesTouched = true;
+      this.editor = null;
+      return;
+    }
+    const g = this.group(r);
+    ed.saving = true;
+    this.facilityService
+      .updateFacilityWithHierarchy({
+        facility: { facilityID: ed.facilityID, modifiedBy: this.dataSvc.uname },
+        villageIDs: ids,
+        mainVillageID: main,
+        childFacilityIDs: null,
+      })
+      .pipe(finalize(() => (ed.saving = false)))
+      .subscribe(
+        (res: any) => {
+          if (res?.statusCode === 200) {
+            ed.own.forEach((id) => g?.mapped.delete(id));
+            ids.forEach((id) => g?.mapped.add(id));
+            const f = g?.facilities.find(
+              (x: any) => x.facilityID === ed.facilityID,
+            );
+            if (f) f.mainVillageID = main;
+            r.villageIDs = ids;
+            r.mainVillageID = main;
+            r.villagesTouched = true;
+            r.message = `${ids.length} village(s) mapped`;
+            this.editor = null;
+          } else {
+            this.alertService.alert(
+              res?.errorMessage || 'Could not save villages',
+              'error',
+            );
+          }
+        },
+        () => this.alertService.alert('Could not save villages', 'error'),
       );
   }
 
