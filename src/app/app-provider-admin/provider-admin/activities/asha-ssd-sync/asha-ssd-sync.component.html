@@ -6,7 +6,7 @@
       <div>
         <h3 class="title">SSD Data Sync · ASHA</h3>
         <p class="subtitle">
-          Compare the SSD ASHA list with AMRIT users, create new ASHAs and fix Employee IDs.
+          Compare the SSD ASHA list with AMRIT users, create new ASHAs (username = MCTS / Employee ID, contact = SSD mobile) and fix Employee IDs.
         </p>
       </div>
     </div>
@@ -30,6 +30,13 @@
         <label>Records per page</label>
         <select [(ngModel)]="limit" name="limit">
           <option *ngFor="let s of pageSizes" [ngValue]="s">{{ s }}</option>
+        </select>
+      </div>
+      <div class="field" *ngIf="rows.length > 0">
+        <label>Block</label>
+        <select class="wide" [(ngModel)]="blockFilter" name="blockFilter" (change)="onBlockChange()">
+          <option value="">All blocks ({{ rows.length }})</option>
+          <option *ngFor="let b of blockOptions" [value]="b.name">{{ b.name }} ({{ b.count }})</option>
         </select>
       </div>
       <button mat-flat-button class="btn-primary" (click)="fetch(1)" [disabled]="loading">

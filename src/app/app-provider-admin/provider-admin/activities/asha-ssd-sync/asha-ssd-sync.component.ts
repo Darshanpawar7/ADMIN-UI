@@ -49,6 +49,33 @@ export class AshaSsdSyncComponent {
   districtTotalCount = 0;
 
   filter = 'ALL';
+
+  /** SSD block picked in the Block dropdown ('' = all blocks). */
+  blockFilter = '';
+
+  /** Blocks of the loaded rows, with their row counts, for the Block dropdown. */
+  get blockOptions(): { name: string; count: number }[] {
+    const by = new Map<string, number>();
+    this.rows.forEach((r: any) => {
+      const b = r.bphcName || '';
+      if (b) by.set(b, (by.get(b) || 0) + 1);
+    });
+    return Array.from(by.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** Rows of the selected block (all rows when no block is picked). */
+  get blockRows(): any[] {
+    return this.blockFilter
+      ? this.rows.filter((r: any) => r.bphcName === this.blockFilter)
+      : this.rows;
+  }
+
+  onBlockChange() {
+    this.selected.clear();
+    this.applyFilter();
+  }
   rows: any[] = [];
   dataSource = new MatTableDataSource<any>([]);
   summary: any = null;
@@ -118,6 +145,9 @@ export class AshaSsdSyncComponent {
             this.districtTotalCount = d.districtTotalCount || 0;
             this.summary = d.summary;
             this.rows = d.rows || [];
+            if (!this.blockOptions.some((b) => b.name === this.blockFilter)) {
+              this.blockFilter = '';
+            }
             this.applyFilter();
           } else {
             this.alertService.alert(
@@ -153,7 +183,7 @@ export class AshaSsdSyncComponent {
    */
   attentionReasons(): { label: string; count: number }[] {
     const by = new Map<string, number>();
-    this.rows
+    this.blockRows
       .filter((r) => this.matches(r, 'NEEDS_ATTENTION'))
       .forEach((r) => {
         const l = this.label(r.matchStatus);
@@ -165,7 +195,7 @@ export class AshaSsdSyncComponent {
   }
 
   count(f: string): number {
-    return this.rows.filter((r) => this.matches(r, f)).length;
+    return this.blockRows.filter((r) => this.matches(r, f)).length;
   }
 
   setFilter(f: string) {
@@ -176,7 +206,7 @@ export class AshaSsdSyncComponent {
   applyFilter() {
     const f = this.filter;
     const q = (this.search || '').trim().toLowerCase();
-    this.dataSource.data = this.rows.filter((r) => {
+    this.dataSource.data = this.blockRows.filter((r) => {
       if (!this.matches(r, f)) return false;
       if (!q) return true;
       return [

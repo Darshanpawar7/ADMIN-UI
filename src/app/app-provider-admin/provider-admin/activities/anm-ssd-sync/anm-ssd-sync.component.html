@@ -5,7 +5,7 @@
       <div>
         <h3 class="title">SSD Data Sync · ANM / CHO</h3>
         <p class="subtitle">
-          ANM → designation ANM, Community Health Officer → CHO. Username = contact no = SSD phone, Employee ID = emp_id.
+          ANM → designation ANM, Community Health Officer → CHO. Username = Employee ID (emp_id), contact no = SSD phone (must be unique).
         </p>
       </div>
     </div>
@@ -38,6 +38,13 @@
         <label>Records per page</label>
         <select [(ngModel)]="limit" name="limit" (change)="districtName && fetch(1)">
           <option *ngFor="let s of pageSizes" [ngValue]="s">{{ s }}</option>
+        </select>
+      </div>
+      <div class="field" *ngIf="rows.length > 0">
+        <label>Block</label>
+        <select class="wide" [(ngModel)]="blockFilter" name="blockFilter" (change)="onBlockChange()">
+          <option value="">All blocks ({{ rows.length }})</option>
+          <option *ngFor="let b of blockOptions" [value]="b.name">{{ b.name }} ({{ b.count }})</option>
         </select>
       </div>
       <button mat-flat-button class="btn-primary" (click)="fetch(1)" [disabled]="loading || !districtName">

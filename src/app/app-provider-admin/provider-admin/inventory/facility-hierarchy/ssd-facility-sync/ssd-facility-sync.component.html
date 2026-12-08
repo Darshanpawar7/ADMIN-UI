@@ -41,20 +41,23 @@
         <mat-icon>cloud_download</mat-icon> Fetch from SSD
       </button>
       <span class="spacer"></span>
-      <div class="field" *ngIf="ssdDistrictName">
+      <!-- AMRIT district and block side by side -->
+      <div class="loc-pair" *ngIf="ssdDistrictName">
+      <div class="field">
         <label>AMRIT district (SSD: {{ ssdDistrictName }})</label>
         <select class="wide" [(ngModel)]="districtID" name="districtID" (change)="loadBlocks()">
           <option [ngValue]="null" disabled>Select district</option>
           <option *ngFor="let d of districts" [ngValue]="d.districtID">{{ d.districtName }}</option>
         </select>
       </div>
-      <div class="field" *ngIf="ssdDistrictName">
+      <div class="field">
         <label>Block</label>
-        <select class="wide" [(ngModel)]="selectedBlockID" name="selectedBlockID" (change)="onSelectBlock()"
+        <select class="wide block-select" [(ngModel)]="selectedBlockID" name="selectedBlockID" (change)="onSelectBlock()"
           [disabled]="!districtID || blocks.length === 0">
           <option [ngValue]="null" disabled>Select block</option>
           <option *ngFor="let b of blockOptions" [ngValue]="b.blockID">{{ b.label }}</option>
         </select>
+      </div>
       </div>
     </div>
     <div class="progress-text" *ngIf="progress"><mat-icon class="tiny">hourglass_top</mat-icon> {{ progress }}</div>
@@ -187,7 +190,6 @@
                 </select>
               </ng-container>
               <ng-template #typeText><span class="small">{{ typeName(r.facilityTypeID) || '—' }}</span></ng-template>
-              <div class="warn-line" *ngIf="levelWarning(r)"><mat-icon class="tiny">warning_amber</mat-icon> {{ levelWarning(r) }}</div>
             </td>
           </ng-container>
 

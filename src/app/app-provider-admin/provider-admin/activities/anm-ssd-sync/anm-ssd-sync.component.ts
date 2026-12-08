@@ -27,7 +27,7 @@ import { ConfirmationDialogsService } from 'src/app/core/services/dialog/confirm
 
 /**
  * Sync ANM / CHO from the Assam SSD portal into m_User.
- * username = contact number = SSD phone, Employee ID = emp_id. While the SSD list
+ * username = Employee ID = emp_id, contact number = SSD phone (unique). While the SSD list
  * has no phone, such ANMs / CHOs are only matched (by Employee ID), not created.
  * ANM types → designation ANM, Community Health Officer → CHO.
  */
@@ -54,6 +54,33 @@ export class AnmSsdSyncComponent implements OnInit {
   pageSizes = [50, 100, 200];
 
   filter = 'ALL';
+
+  /** SSD block picked in the Block dropdown ('' = all blocks). */
+  blockFilter = '';
+
+  /** Blocks of the loaded rows, with their row counts, for the Block dropdown. */
+  get blockOptions(): { name: string; count: number }[] {
+    const by = new Map<string, number>();
+    this.rows.forEach((r: any) => {
+      const b = r.bphcName || '';
+      if (b) by.set(b, (by.get(b) || 0) + 1);
+    });
+    return Array.from(by.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** Rows of the selected block (all rows when no block is picked). */
+  get blockRows(): any[] {
+    return this.blockFilter
+      ? this.rows.filter((r: any) => r.bphcName === this.blockFilter)
+      : this.rows;
+  }
+
+  onBlockChange() {
+    this.selected.clear();
+    this.applyFilter();
+  }
   search = '';
   rows: any[] = [];
   dataSource = new MatTableDataSource<any>([]);
@@ -163,6 +190,9 @@ export class AnmSsdSyncComponent implements OnInit {
             this.districtTotalCount = d.districtTotalCount || 0;
             this.summary = d.summary;
             this.rows = d.rows || [];
+            if (!this.blockOptions.some((b) => b.name === this.blockFilter)) {
+              this.blockFilter = '';
+            }
             this.applyFilter();
           } else {
             this.alertService.alert(
@@ -204,7 +234,7 @@ export class AnmSsdSyncComponent implements OnInit {
    */
   attentionReasons(): { label: string; count: number }[] {
     const by = new Map<string, number>();
-    this.rows
+    this.blockRows
       .filter((r) => this.matches(r, 'NEEDS_ATTENTION'))
       .forEach((r) => {
         const l = this.label(r.matchStatus);
@@ -216,7 +246,7 @@ export class AnmSsdSyncComponent implements OnInit {
   }
 
   count(f: string): number {
-    return this.rows.filter((r) => this.matches(r, f)).length;
+    return this.blockRows.filter((r) => this.matches(r, f)).length;
   }
 
   setFilter(f: string) {
@@ -226,7 +256,7 @@ export class AnmSsdSyncComponent implements OnInit {
 
   applyFilter() {
     const q = (this.search || '').trim().toLowerCase();
-    this.dataSource.data = this.rows.filter((r) => {
+    this.dataSource.data = this.blockRows.filter((r) => {
       if (!this.matches(r, this.filter)) return false;
       if (!q) return true;
       return [
@@ -284,7 +314,7 @@ export class AnmSsdSyncComponent implements OnInit {
   createOne(row: any) {
     this.runSync(
       { empIds: [row.empId] },
-      `Create ${row.designation} ${row.name} with username ${row.mobile} (Employee ID ${row.empId})?`,
+      `Create ${row.designation} ${row.name} with username ${row.empId} (Employee ID), contact ${row.mobile}?`,
     );
   }
 
@@ -341,7 +371,7 @@ export class AnmSsdSyncComponent implements OnInit {
   createAnyway(row: any) {
     this.runSync(
       { empIds: [row.empId], forceCreate: true },
-      `A ${row.designation} with the same name already exists. Create ${row.name} as a new user (username ${row.mobile}) anyway?`,
+      `A ${row.designation} with the same name already exists. Create ${row.name} as a new user (username ${row.empId}) anyway?`,
     );
   }
 
