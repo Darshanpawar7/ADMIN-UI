@@ -1,0 +1,273 @@
+<div class="my-indents">
+  <div *ngIf="notice" class="notice">{{ notice }}</div>
+
+  <ng-container *ngIf="!notice">
+    <!-- Filters -->
+    <section class="card">
+      <div class="filters">
+        <div class="field" *ngIf="stores.length > 1">
+          <label>Store</label>
+          <mat-select
+            class="box"
+            [(ngModel)]="fromFacilityId"
+            name="fromFacilityId"
+            (selectionChange)="applyFilters()"
+          >
+            <mat-option *ngFor="let store of stores" [value]="store.facilityID">
+              {{ store.storeName }}
+            </mat-option>
+          </mat-select>
+        </div>
+        <div class="field">
+          <label>Status</label>
+          <mat-select
+            class="box"
+            [(ngModel)]="status"
+            name="status"
+            multiple
+            placeholder="All"
+          >
+            <mat-option *ngFor="let item of statuses" [value]="item">
+              {{ item }}
+            </mat-option>
+          </mat-select>
+        </div>
+        <div class="field">
+          <label>Indent type</label>
+          <mat-select
+            class="box"
+            [(ngModel)]="indentType"
+            name="indentType"
+            placeholder="All"
+          >
+            <mat-option value="">All</mat-option>
+            <mat-option *ngFor="let item of indentTypes" [value]="item.value">
+              {{ item.label }}
+            </mat-option>
+          </mat-select>
+        </div>
+        <div class="field">
+          <label>From date</label>
+          <input
+            class="box"
+            type="date"
+            [(ngModel)]="fromDate"
+            name="fromDate"
+            [max]="toDate"
+          />
+        </div>
+        <div class="field">
+          <label>To date</label>
+          <input
+            class="box"
+            type="date"
+            [(ngModel)]="toDate"
+            name="toDate"
+            [min]="fromDate"
+          />
+        </div>
+        <div class="field">
+          <label>Indent no.</label>
+          <input
+            class="box"
+            type="text"
+            [(ngModel)]="search"
+            name="search"
+            placeholder="Search"
+            (keyup.enter)="applyFilters()"
+          />
+        </div>
+        <div class="filter-actions">
+          <button type="button" class="btn btn-outline" (click)="clearFilters()">
+            Clear
+          </button>
+          <button
+            type="button"
+            class="btn btn-solid"
+            [disabled]="loading || hierarchyLoading"
+            (click)="applyFilters()"
+          >
+            Search
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- List -->
+    <section class="card">
+      <div class="table-wrap">
+        <table class="lines">
+          <thead>
+            <tr>
+              <th>Indent no.</th>
+              <th>Date</th>
+              <th>Type</th>
+              <th>To store</th>
+              <th class="right">Items</th>
+              <th class="right">Requested</th>
+              <th class="right">Approved</th>
+              <th class="right">Fulfilled</th>
+              <th>Status</th>
+              <th class="right">Pending days</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="loading || hierarchyLoading">
+              <td colspan="11" class="empty muted">Loading...</td>
+            </tr>
+            <tr *ngIf="!loading && !hierarchyLoading && listError">
+              <td colspan="11" class="empty error-text">{{ listError }}</td>
+            </tr>
+            <tr
+              *ngIf="
+                !loading && !hierarchyLoading && !listError && rows.length === 0
+              "
+            >
+              <td colspan="11" class="empty muted">No indents found</td>
+            </tr>
+            <ng-container *ngIf="!loading && !hierarchyLoading">
+              <tr
+                *ngFor="let row of rows"
+                [class.active]="selected?.indentId === row.indentId"
+              >
+                <td>
+                  <a href="javascript:void(0)" (click)="view(row)">{{
+                    row.indentNumber || 'Draft #' + row.indentId
+                  }}</a>
+                </td>
+                <td>{{ row.indentDate | date: 'dd/MM/yyyy' }}</td>
+                <td>{{ typeLabel(row.indentType) }}</td>
+                <td>{{ row.toStoreName || '-' }}</td>
+                <td class="right">{{ row.lineCount ?? '-' }}</td>
+                <td class="right">{{ row.totalRequestedQty ?? '-' }}</td>
+                <td class="right">{{ row.totalApprovedQty ?? '-' }}</td>
+                <td class="right">{{ row.totalFulfilledQty ?? '-' }}</td>
+                <td>
+                  <span class="badge" [ngClass]="statusClass(row.status)">{{
+                    row.status
+                  }}</span>
+                </td>
+                <td class="right">{{ row.pendingDays ?? '-' }}</td>
+                <td class="row-actions">
+                  <button type="button" class="link" (click)="view(row)">
+                    View
+                  </button>
+                  <ng-container *ngIf="isDraft(row)">
+                    <button
+                      type="button"
+                      class="link"
+                      [disabled]="busyId === row.indentId"
+                      (click)="editDraft(row)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="link"
+                      [disabled]="busyId === row.indentId"
+                      (click)="submitDraft(row)"
+                    >
+                      Submit
+                    </button>
+                    <button
+                      type="button"
+                      class="link danger"
+                      [disabled]="busyId === row.indentId"
+                      (click)="deleteDraft(row)"
+                    >
+                      Delete
+                    </button>
+                  </ng-container>
+                  <button
+                    *ngIf="canCancel(row)"
+                    type="button"
+                    class="link danger"
+                    [disabled]="busyId === row.indentId"
+                    (click)="cancelIndent(row)"
+                  >
+                    Cancel
+                  </button>
+                </td>
+              </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </div>
+      <div class="pager" *ngIf="pageNo > 1 || hasNextPage">
+        <button
+          type="button"
+          class="btn btn-outline"
+          [disabled]="loading || pageNo === 1"
+          (click)="goToPage(pageNo - 1)"
+        >
+          Previous
+        </button>
+        <span class="muted">Page {{ pageNo }}</span>
+        <button
+          type="button"
+          class="btn btn-outline"
+          [disabled]="loading || !hasNextPage"
+          (click)="goToPage(pageNo + 1)"
+        >
+          Next
+        </button>
+      </div>
+    </section>
+
+    <!-- Draft open for editing in the Raise Indent form -->
+    <ng-container *ngIf="editing">
+      <div class="detail-head edit-head">
+        <h5 class="card-title">
+          Edit draft {{ editing.indentNumber || '#' + editing.indentId }}
+        </h5>
+        <button type="button" class="link" (click)="closeEditor()">Close</button>
+      </div>
+      <app-raise-indent
+        [userID]="userID"
+        [serviceID]="serviceID"
+        [draftId]="editing.indentId"
+        (saved)="onDraftSaved()"
+      ></app-raise-indent>
+    </ng-container>
+
+    <!-- Detail of the opened indent -->
+    <app-indent-detail *ngIf="selected" [row]="selected" (closed)="closeDetail()">
+      <ng-container *ngIf="isDraft(selected)">
+        <button
+          type="button"
+          class="btn btn-outline"
+          [disabled]="busyId === selected.indentId"
+          (click)="editDraft(selected)"
+        >
+          Edit
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline danger-btn"
+          [disabled]="busyId === selected.indentId"
+          (click)="deleteDraft(selected)"
+        >
+          Delete draft
+        </button>
+        <button
+          type="button"
+          class="btn btn-solid"
+          [disabled]="busyId === selected.indentId"
+          (click)="submitDraft(selected)"
+        >
+          Submit
+        </button>
+      </ng-container>
+      <button
+        *ngIf="canCancel(selected)"
+        type="button"
+        class="btn btn-outline danger-btn"
+        [disabled]="busyId === selected.indentId"
+        (click)="cancelIndent(selected)"
+      >
+        Cancel indent
+      </button>
+    </app-indent-detail>
+  </ng-container>
+</div>

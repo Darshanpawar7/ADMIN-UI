@@ -1,0 +1,228 @@
+<div class="register">
+  <!-- Filters -->
+  <section class="card">
+    <div class="filters">
+      <div class="field">
+        <label>From date <span class="required">*</span></label>
+        <input
+          class="box"
+          type="date"
+          [(ngModel)]="fromDate"
+          name="fromDate"
+          [max]="toDate"
+        />
+      </div>
+      <div class="field">
+        <label>To date <span class="required">*</span></label>
+        <input
+          class="box"
+          type="date"
+          [(ngModel)]="toDate"
+          name="toDate"
+          [min]="fromDate"
+        />
+      </div>
+      <div class="field">
+        <label>Status</label>
+        <mat-select
+          class="box"
+          [(ngModel)]="status"
+          name="status"
+          multiple
+          placeholder="All"
+        >
+          <mat-option *ngFor="let item of statuses" [value]="item">
+            {{ item }}
+          </mat-option>
+        </mat-select>
+      </div>
+      <div class="field">
+        <label>Indent type</label>
+        <mat-select
+          class="box"
+          [(ngModel)]="indentType"
+          name="indentType"
+          placeholder="All"
+        >
+          <mat-option value="">All</mat-option>
+          <mat-option *ngFor="let item of indentTypes" [value]="item.value">
+            {{ item.label }}
+          </mat-option>
+        </mat-select>
+      </div>
+      <div class="field">
+        <label>Pending at least (days)</label>
+        <input
+          class="box"
+          type="number"
+          min="0"
+          step="1"
+          [(ngModel)]="minPendingDays"
+          name="minPendingDays"
+          placeholder="Any"
+        />
+      </div>
+      <div class="field">
+        <label>Sort by</label>
+        <div class="sort">
+          <mat-select class="box" [(ngModel)]="sortBy" name="sortBy">
+            <mat-option *ngFor="let item of sortOptions" [value]="item.value">
+              {{ item.label }}
+            </mat-option>
+          </mat-select>
+          <mat-select class="box dir" [(ngModel)]="sortDir" name="sortDir">
+            <mat-option value="desc">Desc</mat-option>
+            <mat-option value="asc">Asc</mat-option>
+          </mat-select>
+        </div>
+      </div>
+    </div>
+    <div class="filter-actions">
+      <button
+        type="button"
+        class="btn btn-outline"
+        [disabled]="exporting || loading"
+        (click)="export('xlsx')"
+      >
+        Export Excel
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline"
+        [disabled]="exporting || loading"
+        (click)="export('pdf')"
+      >
+        Export PDF
+      </button>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-outline" (click)="clearFilters()">
+        Clear
+      </button>
+      <button
+        type="button"
+        class="btn btn-solid"
+        [disabled]="loading"
+        (click)="applyFilters()"
+      >
+        Search
+      </button>
+    </div>
+  </section>
+
+  <!-- Summary by status -->
+  <div class="summary" *ngIf="summaryCards.length">
+    <button
+      type="button"
+      *ngFor="let card of summaryCards"
+      class="summary-card"
+      [ngClass]="statusClass(card.status)"
+      [class.active]="status.length === 1 && status[0] === card.status"
+      (click)="filterByStatus(card.status)"
+    >
+      <span class="count">{{ card.count }}</span>
+      <span class="label">{{ card.label }}</span>
+    </button>
+    <div class="summary-card alert-card" *ngIf="summary?.pendingAlert">
+      <span class="count">{{ summary.pendingAlert }}</span>
+      <span class="label"
+        >Pending {{ pendingAlertDays ?? 3 }}+ days</span
+      >
+    </div>
+  </div>
+
+  <!-- List -->
+  <section class="card">
+    <div class="table-wrap">
+      <table class="lines">
+        <thead>
+          <tr>
+            <th>Indent no.</th>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Block</th>
+            <th>From store</th>
+            <th>To store</th>
+            <th>Status</th>
+            <th class="right">Requested</th>
+            <th class="right">Approved</th>
+            <th class="right">Fulfilled</th>
+            <th class="right">Pending days</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="loading">
+            <td colspan="12" class="empty muted">Loading...</td>
+          </tr>
+          <tr *ngIf="!loading && listError">
+            <td colspan="12" class="empty error-text">{{ listError }}</td>
+          </tr>
+          <tr *ngIf="!loading && !listError && rows.length === 0">
+            <td colspan="12" class="empty muted">No indents found</td>
+          </tr>
+          <ng-container *ngIf="!loading">
+            <tr
+              *ngFor="let row of rows"
+              [class.active]="selected?.indentId === row.indentId"
+            >
+              <td>
+                <a href="javascript:void(0)" (click)="view(row)">{{
+                  row.indentNumber
+                }}</a>
+              </td>
+              <td>{{ row.indentDate | date: 'dd/MM/yyyy' }}</td>
+              <td>{{ typeLabel(row.indentType) }}</td>
+              <td>{{ row.blockName || row.districtName || '-' }}</td>
+              <td>{{ row.fromStoreName || '-' }}</td>
+              <td>{{ row.toStoreName || '-' }}</td>
+              <td>
+                <span class="badge" [ngClass]="statusClass(row.status)">{{
+                  row.status
+                }}</span>
+              </td>
+              <td class="right">{{ row.totalRequestedQty ?? '-' }}</td>
+              <td class="right">{{ row.totalApprovedQty ?? '-' }}</td>
+              <td class="right">{{ row.totalFulfilledQty ?? '-' }}</td>
+              <td class="right" [class.alert-text]="row.pendingAlert">
+                {{ row.pendingDays ?? '-' }}
+              </td>
+              <td>
+                <button type="button" class="link" (click)="view(row)">
+                  View
+                </button>
+              </td>
+            </tr>
+          </ng-container>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager" *ngIf="pageNo > 1 || hasNextPage">
+      <span class="muted" *ngIf="totalCount !== null"
+        >{{ totalCount }} indents</span
+      >
+      <button
+        type="button"
+        class="btn btn-outline"
+        [disabled]="loading || pageNo === 1"
+        (click)="goToPage(pageNo - 1)"
+      >
+        Previous
+      </button>
+      <span class="muted">Page {{ pageNo }}</span>
+      <button
+        type="button"
+        class="btn btn-outline"
+        [disabled]="loading || !hasNextPage"
+        (click)="goToPage(pageNo + 1)"
+      >
+        Next
+      </button>
+    </div>
+  </section>
+
+  <app-indent-detail
+    *ngIf="selected"
+    [row]="selected"
+    (closed)="closeDetail()"
+  ></app-indent-detail>
+</div>

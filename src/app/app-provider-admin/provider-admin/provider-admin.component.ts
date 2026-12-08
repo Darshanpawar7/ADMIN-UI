@@ -21,6 +21,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ConfirmationDialogsService } from '../../core/services/dialog/confirmation.service';
 import { HttpServices } from '../../core/services/http-services/http_services.service';
+import { SessionStorageService } from 'Common-UI/src/registrar/services/session-storage.service';
 
 @Component({
   selector: 'app-provider-admin',
@@ -31,14 +32,31 @@ export class ProviderAdminComponent implements OnInit {
   commitDetailsPath: any = 'assets/git-version.json';
   version: any;
   commitDetails: any;
+  // National level has no store above it, so it cannot raise an indent.
+  isNationalAdmin = false;
+  // Block / TU is the lowest level, so no indent ever comes to it for approval.
+  isBlockAdmin = false;
 
   constructor(
     public alertService: ConfirmationDialogsService,
     public HttpServices: HttpServices,
+    readonly sessionstorage: SessionStorageService,
   ) {}
 
   ngOnInit() {
     this.getCommitDetails();
+    const adminPermissionType = this.getAdminPermissionType();
+    this.isNationalAdmin = adminPermissionType === 'National Admin';
+    this.isBlockAdmin = adminPermissionType === 'Block Admin';
+  }
+
+  getAdminPermissionType(): string | null {
+    try {
+      const userData = JSON.parse(this.sessionstorage.getItem('Userdata'));
+      return userData?.facilityData?.user?.adminPermissionType ?? null;
+    } catch {
+      return null;
+    }
   }
 
   Activity_Number: any = '0';

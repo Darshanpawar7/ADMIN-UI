@@ -164,6 +164,22 @@
     <mat-menu #Inventory="matMenu">
       <button mat-menu-item [matMenuTriggerFor]="typeMaster">Master</button>
     </mat-menu>
+    <button mat-button [matMenuTriggerFor]="Indent" class="top-element">
+      Indent
+      <span class="caret"></span>
+    </button>
+    <mat-menu #Indent="matMenu">
+      <button mat-menu-item *ngIf="!isNationalAdmin" (click)="show('84')">
+        Raise Indent
+      </button>
+      <button mat-menu-item *ngIf="!isNationalAdmin" (click)="show('85')">
+        My Indents
+      </button>
+      <button mat-menu-item *ngIf="!isBlockAdmin" (click)="show('86')">
+        Approve Indent
+      </button>
+      <button mat-menu-item (click)="show('87')">Indent Register</button>
+    </mat-menu>
     <mat-menu #typeMaster="matMenu">
       <button mat-menu-item (click)="show('43')">Supplier Master</button>
       <button mat-menu-item (click)="show('44')">Manufacturer Master</button>
@@ -303,6 +319,27 @@
           *ngSwitchCase="42"
         ></app-item-to-store-mapping>
         <app-view-store-mapping *ngSwitchCase="51"></app-view-store-mapping>
+        <app-indent-page
+          *ngSwitchCase="84"
+          [pageTitle]="'Raise Indent'"
+          [screen]="'raise'"
+          (openMyIndents)="show('85')"
+        ></app-indent-page>
+        <app-indent-page
+          *ngSwitchCase="85"
+          [pageTitle]="'My Indents'"
+          [screen]="'my'"
+        ></app-indent-page>
+        <app-indent-page
+          *ngSwitchCase="86"
+          [pageTitle]="'Approve Indent'"
+          [screen]="'approve'"
+        ></app-indent-page>
+        <app-indent-page
+          *ngSwitchCase="87"
+          [pageTitle]="'Indent Register'"
+          [screen]="'register'"
+        ></app-indent-page>
         <app-service-point-village-mapping
           *ngSwitchCase="11"
         ></app-service-point-village-mapping>

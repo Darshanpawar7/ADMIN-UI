@@ -1,0 +1,117 @@
+<section class="card">
+  <div class="detail-head">
+    <h5 class="card-title">
+      Indent {{ header?.indentNumber || 'Draft #' + row?.indentId }}
+    </h5>
+    <button type="button" class="link" (click)="closed.emit()">Close</button>
+  </div>
+
+  <div class="grid four">
+    <div class="field">
+      <label>Indent date</label>
+      <div class="readonly">
+        {{ (header?.indentDate | date: 'dd/MM/yyyy') || '-' }}
+      </div>
+    </div>
+    <div class="field">
+      <label>Type</label>
+      <div class="readonly">{{ typeLabel(header?.indentType) }}</div>
+    </div>
+    <div class="field">
+      <label>From store</label>
+      <div class="readonly">{{ header?.fromStoreName || '-' }}</div>
+    </div>
+    <div class="field">
+      <label>To store</label>
+      <div class="readonly">{{ header?.toStoreName || '-' }}</div>
+    </div>
+    <div class="field">
+      <label>Status</label>
+      <div class="readonly">
+        <span class="badge" [ngClass]="statusClass(header?.status)">{{
+          header?.status
+        }}</span>
+      </div>
+    </div>
+    <div class="field">
+      <label>Submitted</label>
+      <div class="readonly">
+        {{ (header?.submittedDate | date: 'dd/MM/yyyy HH:mm') || '-' }}
+      </div>
+    </div>
+    <div class="field" *ngIf="header?.cancelReason">
+      <label>Cancel reason</label>
+      <div class="readonly">{{ header.cancelReason }}</div>
+    </div>
+    <div class="field" *ngIf="header?.remarks">
+      <label>Remarks</label>
+      <div class="readonly">{{ header.remarks }}</div>
+    </div>
+  </div>
+
+  <h6 class="section-title">Items</h6>
+  <div class="table-wrap">
+    <table class="lines">
+      <thead>
+        <tr>
+          <th class="num">#</th>
+          <th>Item</th>
+          <th class="right">Current stock</th>
+          <th class="right">Requested</th>
+          <th>Required by</th>
+          <th class="right">Approved</th>
+          <th class="right">Fulfilled</th>
+          <th>Status</th>
+          <th>Remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngIf="loading">
+          <td colspan="9" class="empty muted">Loading...</td>
+        </tr>
+        <tr *ngIf="!loading && !detail?.items?.length">
+          <td colspan="9" class="empty muted">No items</td>
+        </tr>
+        <tr *ngFor="let line of detail?.items; let i = index">
+          <td class="num">{{ i + 1 }}</td>
+          <td>{{ lineName(line) }}</td>
+          <td class="right">{{ line.currentStock ?? '-' }}</td>
+          <td class="right">{{ line.requestedQty }}</td>
+          <td>{{ (line.requiredByDate | date: 'dd/MM/yyyy') || '-' }}</td>
+          <td class="right">{{ line.approvedQty ?? '-' }}</td>
+          <td class="right">{{ line.fulfilledQty ?? '-' }}</td>
+          <td>
+            <span class="badge" [ngClass]="statusClass(line.status)">{{
+              line.status
+            }}</span>
+            <div class="muted small" *ngIf="line.actionReason">
+              {{ line.actionReason }}
+            </div>
+          </td>
+          <td>{{ line.remarks || '-' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h6 class="section-title">History</h6>
+  <div *ngIf="history.length === 0" class="muted">No history yet</div>
+  <ul class="history" *ngIf="history.length > 0">
+    <li *ngFor="let entry of history">
+      <div>
+        <strong>{{ entry.indentItemName || 'Indent' }}</strong>:
+        {{ entry.fromStatus || 'New' }} → {{ entry.toStatus }}
+        <span *ngIf="entry.reason" class="muted">({{ entry.reason }})</span>
+      </div>
+      <div class="muted small">
+        {{ actorLabel(entry) }}
+        · {{ entry.createdDate | date: 'dd/MM/yyyy HH:mm' }}
+      </div>
+    </li>
+  </ul>
+
+  <!-- Buttons for this indent, from the screen that opened it -->
+  <div class="actions">
+    <ng-content></ng-content>
+  </div>
+</section>

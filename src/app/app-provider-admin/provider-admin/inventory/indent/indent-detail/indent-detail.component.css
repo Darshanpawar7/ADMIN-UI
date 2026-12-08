@@ -1,0 +1,184 @@
+.card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  color: #1f2937;
+  font-size: 13px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.section-title {
+  margin: 18px 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.grid {
+  display: grid;
+  gap: 16px;
+}
+
+.grid.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .grid.four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.readonly {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  background: #f3f4f6;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.lines {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.lines th {
+  padding: 8px 10px;
+  background: #f3f4f6;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.lines td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #e5e7eb;
+  vertical-align: middle;
+}
+
+.lines .num {
+  width: 32px;
+}
+
+.lines .right {
+  text-align: right;
+}
+
+.lines td.empty {
+  padding: 16px 10px;
+  text-align: center;
+}
+
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1d4ed8;
+  cursor: pointer;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.badge.draft {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+.badge.submitted,
+.badge.pending {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.badge.hold {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.badge.approved,
+.badge.partially-approved {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.badge.fulfilled {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.badge.rejected,
+.badge.cancelled {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.history {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.history li {
+  margin-bottom: 8px;
+}
+
+.muted {
+  color: #6b7280;
+}
+
+.small {
+  font-size: 11px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.actions:empty {
+  display: none;
+}
