@@ -1,0 +1,397 @@
+<div class="approve">
+  <!-- Filters -->
+  <section class="card">
+    <div class="filters">
+      <div class="field">
+        <label>Status</label>
+        <mat-select
+          class="box"
+          [(ngModel)]="status"
+          name="status"
+          multiple
+          placeholder="All"
+        >
+          <mat-option *ngFor="let item of statuses" [value]="item">
+            {{ item }}
+          </mat-option>
+        </mat-select>
+      </div>
+      <div class="field">
+        <label>Indent type</label>
+        <mat-select
+          class="box"
+          [(ngModel)]="indentType"
+          name="indentType"
+          placeholder="All"
+        >
+          <mat-option value="">All</mat-option>
+          <mat-option *ngFor="let item of indentTypes" [value]="item.value">
+            {{ item.label }}
+          </mat-option>
+        </mat-select>
+      </div>
+      <div class="field">
+        <label>Indent no.</label>
+        <input
+          class="box"
+          type="text"
+          [(ngModel)]="search"
+          name="search"
+          placeholder="Search"
+          (keyup.enter)="applyFilters()"
+        />
+      </div>
+      <div class="checks">
+        <label class="check">
+          <input type="checkbox" [(ngModel)]="onlyAlerts" name="onlyAlerts" />
+          Pending 3+ days only
+        </label>
+        <label class="check">
+          <input
+            type="checkbox"
+            [(ngModel)]="onlyDuplicates"
+            name="onlyDuplicates"
+          />
+          Possible duplicates only
+        </label>
+      </div>
+      <div class="filter-actions">
+        <button type="button" class="btn btn-outline" (click)="clearFilters()">
+          Clear
+        </button>
+        <button
+          type="button"
+          class="btn btn-solid"
+          [disabled]="loading"
+          (click)="applyFilters()"
+        >
+          Search
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- List -->
+  <section class="card">
+    <div class="table-wrap">
+      <table class="lines">
+        <thead>
+          <tr>
+            <th>Indent no.</th>
+            <th>Date</th>
+            <th>Type</th>
+            <th>From store</th>
+            <th class="right">Items</th>
+            <th class="right">Requested</th>
+            <th>Status</th>
+            <th class="right">Pending days</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="loading">
+            <td colspan="9" class="empty muted">Loading...</td>
+          </tr>
+          <tr *ngIf="!loading && listError">
+            <td colspan="9" class="empty error-text">{{ listError }}</td>
+          </tr>
+          <tr *ngIf="!loading && !listError && rows.length === 0">
+            <td colspan="9" class="empty muted">No indents waiting for you</td>
+          </tr>
+          <ng-container *ngIf="!loading">
+            <tr
+              *ngFor="let row of rows"
+              [class.active]="selected?.indentId === row.indentId"
+            >
+              <td>
+                <a href="javascript:void(0)" (click)="review(row)">{{
+                  row.indentNumber
+                }}</a>
+                <span class="flag" *ngIf="row.possibleDuplicate"
+                  >Possible duplicate</span
+                >
+              </td>
+              <td>{{ row.indentDate | date: 'dd/MM/yyyy' }}</td>
+              <td>{{ typeLabel(row.indentType) }}</td>
+              <td>{{ row.fromStoreName || '-' }}</td>
+              <td class="right">{{ row.lineCount ?? '-' }}</td>
+              <td class="right">{{ row.totalRequestedQty ?? '-' }}</td>
+              <td>
+                <span class="badge" [ngClass]="statusClass(row.status)">{{
+                  row.status
+                }}</span>
+              </td>
+              <td class="right" [class.alert-text]="row.pendingAlert">
+                {{ row.pendingDays ?? '-' }}
+              </td>
+              <td>
+                <button type="button" class="link" (click)="review(row)">
+                  {{
+                    row.status === 'Submitted' || row.status === 'Hold'
+                      ? 'Review'
+                      : 'View'
+                  }}
+                </button>
+              </td>
+            </tr>
+          </ng-container>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager" *ngIf="pageNo > 1 || hasNextPage">
+      <span class="muted" *ngIf="totalCount !== null"
+        >{{ totalCount }} indents</span
+      >
+      <button
+        type="button"
+        class="btn btn-outline"
+        [disabled]="loading || pageNo === 1"
+        (click)="goToPage(pageNo - 1)"
+      >
+        Previous
+      </button>
+      <span class="muted">Page {{ pageNo }}</span>
+      <button
+        type="button"
+        class="btn btn-outline"
+        [disabled]="loading || !hasNextPage"
+        (click)="goToPage(pageNo + 1)"
+      >
+        Next
+      </button>
+    </div>
+  </section>
+
+  <!-- Review of one indent -->
+  <section class="card" *ngIf="selected">
+    <div class="detail-head">
+      <h5 class="card-title">Indent {{ selected.indentNumber }}</h5>
+      <button type="button" class="link" (click)="closeReview()">Close</button>
+    </div>
+
+    <div class="grid four">
+      <div class="field">
+        <label>Indent date</label>
+        <div class="readonly">
+          {{ ((indent || selected).indentDate | date: 'dd/MM/yyyy') || '-' }}
+        </div>
+      </div>
+      <div class="field">
+        <label>Type</label>
+        <div class="readonly">
+          {{ typeLabel((indent || selected).indentType) }}
+        </div>
+      </div>
+      <div class="field">
+        <label>From store</label>
+        <div class="readonly">
+          {{ (indent || selected).fromStoreName || '-' }}
+        </div>
+      </div>
+      <div class="field">
+        <label>Status</label>
+        <div class="readonly">
+          <span
+            class="badge"
+            [ngClass]="statusClass((indent || selected).status)"
+            >{{ (indent || selected).status }}</span
+          >
+        </div>
+      </div>
+      <div class="field" *ngIf="indent?.submittedByName">
+        <label>Raised by</label>
+        <div class="readonly">{{ indent.submittedByName }}</div>
+      </div>
+      <div class="field" *ngIf="indent?.submittedDate">
+        <label>Submitted</label>
+        <div class="readonly">
+          {{ indent.submittedDate | date: 'dd/MM/yyyy HH:mm' }}
+        </div>
+      </div>
+      <div class="field" *ngIf="indent?.remarks">
+        <label>Remarks</label>
+        <div class="readonly">{{ indent.remarks }}</div>
+      </div>
+    </div>
+
+    <div class="items-head">
+      <h6 class="section-title">Items</h6>
+      <div class="bulk-actions" *ngIf="canAction">
+        <button
+          type="button"
+          class="btn btn-outline"
+          [disabled]="saving"
+          (click)="approveAll()"
+        >
+          Approve all (requested qty)
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline"
+          [disabled]="saving"
+          (click)="setAllWithReason('Reject')"
+        >
+          Reject all
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline"
+          [disabled]="saving"
+          (click)="setAllWithReason('Hold')"
+        >
+          Hold all
+        </button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="lines">
+        <thead>
+          <tr>
+            <th class="num">#</th>
+            <th>Item</th>
+            <th class="right">Their stock</th>
+            <th class="right">Threshold</th>
+            <th class="right">Requested</th>
+            <th>Required by</th>
+            <th class="right">Your stock</th>
+            <th>Status</th>
+            <th>Decision</th>
+            <th>Approved qty</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="detailLoading">
+            <td colspan="11" class="empty muted">Loading...</td>
+          </tr>
+          <tr *ngIf="!detailLoading && lines.length === 0">
+            <td colspan="11" class="empty muted">No items</td>
+          </tr>
+          <tr *ngFor="let line of lines; let i = index">
+            <td class="num">{{ i + 1 }}</td>
+            <td>
+              {{ lineName(line.source) }}
+              <div class="muted small" *ngIf="line.source.remarks">
+                {{ line.source.remarks }}
+              </div>
+              <div class="flag-text" *ngIf="line.source.possibleDuplicate">
+                Possible duplicate of
+                {{ line.source.duplicateOfIndentNumber || 'another indent' }}
+                <ng-container *ngIf="line.source.duplicateOfIndentStatus"
+                  >({{ line.source.duplicateOfIndentStatus }})</ng-container
+                >
+              </div>
+              <div *ngIf="line.error" class="line-error">{{ line.error }}</div>
+            </td>
+            <td class="right" [class.below-text]="line.source.belowThreshold">
+              {{ line.source.currentStock ?? '-' }}
+            </td>
+            <td class="right">{{ line.source.thresholdLevel ?? '-' }}</td>
+            <td class="right">{{ line.source.requestedQty }}</td>
+            <td>
+              {{ (line.source.requiredByDate | date: 'dd/MM/yyyy') || '-' }}
+            </td>
+            <td class="right">
+              {{ line.source.supplierAvailableStock ?? '-' }}
+            </td>
+            <td>
+              <span class="badge" [ngClass]="statusClass(line.source.status)">{{
+                line.source.status
+              }}</span>
+              <div class="muted small" *ngIf="line.source.approvedQty != null">
+                Approved {{ line.source.approvedQty }}
+              </div>
+              <div class="muted small" *ngIf="line.source.actionReason">
+                {{ line.source.actionReason }}
+              </div>
+            </td>
+            <ng-container *ngIf="isOpen(line); else closedLine">
+              <td>
+                <select
+                  class="box cell"
+                  [(ngModel)]="line.action"
+                  [name]="'action' + i"
+                  (ngModelChange)="onActionChange(line)"
+                >
+                  <option value="">—</option>
+                  <option *ngFor="let action of actions" [value]="action">
+                    {{ action }}
+                  </option>
+                </select>
+              </td>
+              <td>
+                <input
+                  class="box cell qty"
+                  type="number"
+                  min="0"
+                  step="1"
+                  [max]="line.source.requestedQty"
+                  [(ngModel)]="line.approvedQty"
+                  [name]="'qty' + i"
+                  [disabled]="line.action !== 'Approve'"
+                  [class.invalid]="!!line.action && !!lineProblem(line)"
+                />
+                <div class="warn-text" *ngIf="overStock(line)">
+                  More than your stock
+                </div>
+              </td>
+              <td>
+                <input
+                  class="box cell"
+                  [(ngModel)]="line.reason"
+                  [name]="'reason' + i"
+                  maxlength="250"
+                  autocomplete="off"
+                  [placeholder]="
+                    line.action === 'Reject' || line.action === 'Hold'
+                      ? 'Required'
+                      : 'Optional'
+                  "
+                />
+                <div
+                  class="line-error"
+                  *ngIf="line.action && lineProblem(line)"
+                >
+                  {{ lineProblem(line) }}
+                </div>
+              </td>
+            </ng-container>
+            <ng-template #closedLine>
+              <td colspan="3" class="muted">No action needed</td>
+            </ng-template>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h6 class="section-title">History</h6>
+    <div *ngIf="history.length === 0" class="muted">No history yet</div>
+    <ul class="history" *ngIf="history.length > 0">
+      <li *ngFor="let entry of history">
+        <div>
+          <strong>{{ entry.indentItemName || 'Indent' }}</strong>:
+          {{ entry.fromStatus || 'New' }} → {{ entry.toStatus }}
+          <span *ngIf="entry.reason" class="muted">({{ entry.reason }})</span>
+        </div>
+        <div class="muted small">
+          {{ actorLabel(entry) }}
+          · {{ entry.createdDate | date: 'dd/MM/yyyy HH:mm' }}
+        </div>
+      </li>
+    </ul>
+
+    <div class="actions" *ngIf="canAction">
+      <span class="muted" *ngIf="chosenLines.length === 0"
+        >Choose a decision on at least one line</span
+      >
+      <button
+        type="button"
+        class="btn btn-solid"
+        [disabled]="!canSave"
+        (click)="save()"
+      >
+        {{ saving ? 'Saving...' : 'Save decisions' }}
+      </button>
+    </div>
+  </section>
+</div>

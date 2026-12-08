@@ -90,6 +90,11 @@
         [serviceID]="service?.serviceID"
       ></app-my-indents>
     </div>
+    <div class="col-12" *ngIf="screen === 'approve' && service">
+      <app-approve-indents
+        [serviceID]="service?.serviceID"
+      ></app-approve-indents>
+    </div>
     <div class="col-12" *ngIf="screen === 'register' && service">
       <app-indent-register
         [serviceID]="service?.serviceID"

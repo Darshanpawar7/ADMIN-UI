@@ -45,6 +45,16 @@
 .sort {
   display: flex;
   gap: 6px;
+  min-width: 0;
+}
+
+.sort .box {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.filters .field {
+  min-width: 0;
 }
 
 .field label {

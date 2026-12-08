@@ -33,6 +33,7 @@ import { RaiseIndentComponent } from './indent/raise-indent/raise-indent.compone
 import { MyIndentsComponent } from './indent/my-indents/my-indents.component';
 import { IndentDetailComponent } from './indent/indent-detail/indent-detail.component';
 import { IndentRegisterComponent } from './indent/indent-register/indent-register.component';
+import { ApproveIndentsComponent } from './indent/approve-indents/approve-indents.component';
 
 @NgModule({
   declarations: [
@@ -62,6 +63,7 @@ import { IndentRegisterComponent } from './indent/indent-register/indent-registe
     MyIndentsComponent,
     IndentDetailComponent,
     IndentRegisterComponent,
+    ApproveIndentsComponent,
   ],
   imports: [
     CommonModule,

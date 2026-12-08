@@ -168,6 +168,45 @@ export class IndentService {
   }
 
   /**
+   * API 13: indents raised to the caller's store, waiting for a decision
+   * (default status Submitted,Hold). Headers only; pending alerts first,
+   * then oldest submitted.
+   */
+  getForApproval(filter: {
+    status?: string;
+    fromFacilityId?: any;
+    indentType?: string;
+    onlyDuplicates?: boolean;
+    onlyAlerts?: boolean;
+    fromDate?: string;
+    toDate?: string;
+    search?: string;
+    pageNo?: number;
+    pageSize?: number;
+  }): Observable<any> {
+    return this.http.get(this.indentUrl + 'forApproval', {
+      params: this.params(filter),
+    });
+  }
+
+  /**
+   * API 14: Approve / Reject / Hold lines of an indent raised to the
+   * caller's store. Returns { indent, warnings }; a validation problem
+   * returns 400 with fieldErrors keyed by indentItemId, nothing saved.
+   */
+  actionIndent(request: {
+    indentId: any;
+    items: {
+      indentItemId: any;
+      action: 'Approve' | 'Reject' | 'Hold';
+      approvedQty?: number | null;
+      reason?: string;
+    }[];
+  }): Observable<any> {
+    return this.http.post(this.indentUrl + 'action', request);
+  }
+
+  /**
    * API 20: Indent Register, indents of the caller's store and every store
    * under it (Drafts never). fromDate and toDate are mandatory, at most one
    * year apart. Returns { totalRecords, pageNo, pageSize, rows, summary }.
