@@ -48,6 +48,14 @@
           <option *ngFor="let d of districts" [ngValue]="d.districtID">{{ d.districtName }}</option>
         </select>
       </div>
+      <div class="field" *ngIf="ssdDistrictName">
+        <label>Block</label>
+        <select class="wide" [(ngModel)]="selectedBlockID" name="selectedBlockID" (change)="onSelectBlock()"
+          [disabled]="!districtID || blocks.length === 0">
+          <option [ngValue]="null" disabled>Select block</option>
+          <option *ngFor="let b of blockOptions" [ngValue]="b.blockID">{{ b.label }}</option>
+        </select>
+      </div>
     </div>
     <div class="progress-text" *ngIf="progress"><mat-icon class="tiny">hourglass_top</mat-icon> {{ progress }}</div>
     <mat-progress-bar *ngIf="loading || creating" mode="indeterminate" class="bar"></mat-progress-bar>
@@ -60,79 +68,37 @@
     <div class="empty-text">Choose the source and district, then click <b>Fetch from SSD</b>.</div>
   </div>
 
-  <!-- Block mapping -->
-  <div class="ssd-card block-card" *ngIf="groups.length > 0">
-    <div class="block-head" (click)="showBlocks = !showBlocks">
-      <span class="kpi-icon k-blue sm"><mat-icon>map</mat-icon></span>
-      <div class="block-title">
-        <div class="name">Block mapping</div>
-        <div class="muted small">
-          {{ groups.length - unmappedBlocks }} of {{ groups.length }} SSD blocks mapped to AMRIT blocks
-        </div>
-      </div>
-      <span class="pill pill-warn" *ngIf="unmappedBlocks > 0"><mat-icon>link_off</mat-icon>{{ unmappedBlocks }} not mapped</span>
-      <span class="pill pill-ok" *ngIf="unmappedBlocks === 0"><mat-icon>check_circle</mat-icon>All mapped</span>
-      <span class="spacer"></span>
-      <mat-icon class="chev">{{ showBlocks ? 'expand_less' : 'expand_more' }}</mat-icon>
-    </div>
-    <div class="block-body" *ngIf="showBlocks">
-      <label class="only-unmapped">
-        <input type="checkbox" [(ngModel)]="onlyUnmapped" name="onlyUnmapped" /> Show only not mapped
-      </label>
-      <div class="block-grid">
-        <div class="block-item" *ngFor="let g of visibleGroups" [class.unmapped]="!g.blockID">
-          <div class="block-ssd">
-            <mat-icon class="tiny">{{ g.blockID ? 'check_circle' : 'error_outline' }}</mat-icon>
-            <span>{{ g.ssdBlock }}</span>
-          </div>
-          <mat-icon class="tiny arrow-r">arrow_forward</mat-icon>
-          <select [(ngModel)]="g.blockID" [name]="'blk_' + g.ssdBlock" (change)="onBlockChange(g)">
-            <option [ngValue]="null">— Not mapped —</option>
-            <option *ngFor="let b of blocks" [ngValue]="b.blockID">{{ b.blockName }}</option>
-          </select>
-        </div>
-      </div>
-    </div>
+  <!-- Block not picked yet -->
+  <div class="ssd-card empty" *ngIf="rows.length > 0 && !selectedBlockID && !loading">
+    <mat-icon>map</mat-icon>
+    <div class="empty-title">Select a block</div>
+    <div class="empty-text">Pick the district and block at the top to see which SSD facilities are in the system.</div>
   </div>
 
-  <ng-container *ngIf="rows.length > 0">
-    <!-- KPIs -->
-    <div class="kpis">
-      <div class="kpi static">
-        <span class="kpi-icon k-grey"><mat-icon>account_tree</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.facilities }}<small *ngIf="summary.subs"> + {{ summary.subs }}</small></span>
-          <span class="kpi-label">Facilities{{ summary.subs ? ' + sub-facilities' : '' }} in SSD</span></span>
-      </div>
-      <button class="kpi" [class.active]="filter === 'IN_SYSTEM'" (click)="setFilter('IN_SYSTEM')">
-        <span class="kpi-icon k-green"><mat-icon>verified</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.IN_SYSTEM + summary.CREATED }}</span><span class="kpi-label">In facility master</span></span>
-      </button>
-      <button class="kpi" [class.active]="filter === 'MISSING'" (click)="setFilter('MISSING')">
-        <span class="kpi-icon k-blue"><mat-icon>add_business</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.MISSING }}</span><span class="kpi-label">Not in system</span></span>
-      </button>
-      <button class="kpi" [class.active]="filter === 'POSSIBLE'" (click)="setFilter('POSSIBLE')">
-        <span class="kpi-icon k-amber"><mat-icon>help_outline</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.POSSIBLE }}</span><span class="kpi-label">Possible match</span></span>
-      </button>
-      <button class="kpi" [class.active]="filter === 'BLOCK_NOT_MAPPED'" (click)="setFilter('BLOCK_NOT_MAPPED'); showBlocks = true">
-        <span class="kpi-icon k-violet"><mat-icon>link_off</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.BLOCK_NOT_MAPPED }}</span><span class="kpi-label">Block not mapped</span></span>
-      </button>
-    </div>
+  <!-- SSD blocks with no matching AMRIT block -->
+  <div class="unmatched" *ngIf="selectedBlockID && unmatchedGroups.length > 0">
+    <mat-icon class="tiny">info</mat-icon>
+    <span>SSD blocks not matched to an AMRIT block:</span>
+    <button *ngFor="let g of unmatchedGroups" class="chip" (click)="addToSelectedBlock(g)"
+      [title]="'Show ' + g.ssdBlock + ' facilities under ' + selectedBlockName()">
+      {{ g.ssdBlock }} <mat-icon class="tiny">add</mat-icon>
+    </button>
+  </div>
+
+  <ng-container *ngIf="rows.length > 0 && selectedBlockID">
 
     <!-- Table -->
     <div class="ssd-card table-card">
       <div class="toolbar">
-        <div class="tabs">
-          <button *ngFor="let f of filters" class="tab" [class.active]="filter === f.key" (click)="setFilter(f.key)">
-            {{ f.label }} <span class="tab-count">{{ count(f.key) }}</span>
-          </button>
-        </div>
         <div class="search">
           <mat-icon>search</mat-icon>
           <input [(ngModel)]="search" name="search" placeholder="Search facility or block" (input)="applyFilter()" />
           <mat-icon class="clear" *ngIf="search" (click)="clearSearch()">close</mat-icon>
+        </div>
+        <div class="tabs">
+          <button *ngFor="let f of filters" class="tab" [class.active]="filter === f.key" (click)="setFilter(f.key)">
+            {{ f.label }} <span class="tab-count">{{ count(f.key) }}</span>
+          </button>
         </div>
       </div>
 
@@ -171,6 +137,8 @@
                   <div class="meta">
                     <span class="lvl" [class.sub]="r.level === 'SUB'">{{ r.level === 'SUB' ? 'Sub-facility' : 'Facility' }}</span>
                     <span *ngIf="r.level === 'SUB'">under {{ parentRow(r)?.ssdName }}</span>
+                    <span class="sub-chip" *ngIf="subCount(r)">{{ subCount(r) }} sub-facilit{{ subCount(r) === 1 ? 'y' : 'ies' }}</span>
+                    <span class="ctx-chip" *ngIf="contextKeys.has(r.key)">shown for its sub-facilities</span>
                   </div>
                 </div>
               </div>
@@ -268,7 +236,9 @@
           </ng-container>
 
           <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
-          <tr mat-row *matRowDef="let row; columns: columns" [class.row-selected]="selected.has(row.key)" [class.row-sub]="row.level === 'SUB'"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns" [class.row-selected]="selected.has(row.key)"
+            [class.row-sub]="row.level === 'SUB'" [class.row-parent]="row.level === 'FACILITY'"
+            [class.row-context]="contextKeys.has(row.key)" [class.row-last-sub]="isLastSub(row)"></tr>
         </table>
         <div class="no-data" *ngIf="dataSource.data.length === 0">
           <mat-icon>search_off</mat-icon>

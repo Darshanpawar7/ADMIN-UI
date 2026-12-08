@@ -4,12 +4,13 @@
     <div class="head-left">
       <div class="head-icon"><mat-icon>sync_alt</mat-icon></div>
       <div>
-        <h3 class="title">Sync ASHA from SSD Portal</h3>
+        <h3 class="title">SSD Data Sync · ASHA</h3>
         <p class="subtitle">
           Compare the SSD ASHA list with AMRIT users, create new ASHAs and fix Employee IDs.
         </p>
       </div>
     </div>
+    <ng-content select="[ssdSwitch]"></ng-content>
     <button mat-stroked-button class="btn-back" (click)="back()">
       <mat-icon>arrow_back</mat-icon> Back
     </button>
@@ -55,41 +56,29 @@
 
   <ng-container *ngIf="summary">
     <!-- KPI cards -->
-    <div class="kpis">
-      <button class="kpi" [class.active]="filter === 'IN_SYSTEM'" (click)="setFilter('IN_SYSTEM')">
-        <span class="kpi-icon k-green"><mat-icon>verified_user</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.IN_SYSTEM }}</span><span class="kpi-label">In system</span></span>
-      </button>
-      <button class="kpi" [class.active]="filter === 'SYNCABLE'" (click)="setFilter('SYNCABLE')">
-        <span class="kpi-icon k-blue"><mat-icon>person_add</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.NEW }}</span><span class="kpi-label">Will be created</span></span>
-      </button>
-      <button class="kpi" [class.active]="filter === 'EMPLOYEE_ID_UPDATE'" (click)="setFilter('EMPLOYEE_ID_UPDATE')">
-        <span class="kpi-icon k-violet"><mat-icon>badge</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.employeeIdUpdatable || 0 }}</span><span class="kpi-label">Employee ID to update</span></span>
-      </button>
-      <button class="kpi" [class.active]="filter === 'NEEDS_ATTENTION'" (click)="setFilter('NEEDS_ATTENTION')">
-        <span class="kpi-icon k-amber"><mat-icon>report_problem</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ count('NEEDS_ATTENTION') }}</span><span class="kpi-label">Needs attention</span></span>
-      </button>
-      <div class="kpi static">
-        <span class="kpi-icon k-grey"><mat-icon>pause_circle</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.INACTIVE }}</span><span class="kpi-label">Inactive in SSD</span></span>
-      </div>
-    </div>
 
     <!-- Table card -->
     <div class="ssd-card table-card">
       <div class="toolbar">
+        <div class="search">
+          <mat-icon>search</mat-icon>
+          <input [(ngModel)]="search" name="search" placeholder="Search name, MCTS ID, mobile, facility" (input)="applyFilter()" />
+          <mat-icon class="clear" *ngIf="search" (click)="clearSearch()">close</mat-icon>
+        </div>
         <div class="tabs">
           <button *ngFor="let f of filters" class="tab" [class.active]="filter === f.key" (click)="setFilter(f.key)">
             {{ f.label }} <span class="tab-count">{{ count(f.key) }}</span>
           </button>
         </div>
-        <div class="search">
-          <mat-icon>search</mat-icon>
-          <input [(ngModel)]="search" name="search" placeholder="Search name, MCTS ID, mobile, facility" (input)="applyFilter()" />
-          <mat-icon class="clear" *ngIf="search" (click)="clearSearch()">close</mat-icon>
+      </div>
+
+      <div class="attention-note" *ngIf="filter === 'NEEDS_ATTENTION' && count('NEEDS_ATTENTION') > 0">
+        <mat-icon>report_problem</mat-icon>
+        <div>
+          <div class="attention-title">These rows are not in AMRIT and cannot be synced from here. Fix the data in SSD or in AMRIT, then fetch again.</div>
+          <div class="attention-reasons">
+            <span class="reason" *ngFor="let a of attentionReasons()">{{ a.label }} <b>{{ a.count }}</b></span>
+          </div>
         </div>
       </div>
 

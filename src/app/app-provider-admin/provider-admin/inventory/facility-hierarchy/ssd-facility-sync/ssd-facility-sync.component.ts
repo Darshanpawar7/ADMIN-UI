@@ -139,19 +139,18 @@ export class SsdFacilitySyncComponent implements OnInit {
   maxLevel = 5;
 
   groups: BlockGroup[] = [];
+  /** AMRIT block picked at the top; the list shows only that block's SSD facilities. */
+  selectedBlockID: number | null = null;
   rows: FacilityRow[] = [];
   dataSource = new MatTableDataSource<FacilityRow>([]);
   filter = 'ALL';
   search = '';
-  showBlocks = false;
-  onlyUnmapped = false;
 
   readonly filters = [
     { key: 'ALL', label: 'All' },
     { key: 'MISSING', label: 'Not in system' },
     { key: 'IN_SYSTEM', label: 'In system' },
     { key: 'POSSIBLE', label: 'Possible match' },
-    { key: 'BLOCK_NOT_MAPPED', label: 'Block not mapped' },
   ];
   selected = new Set<string>();
 
@@ -416,13 +415,12 @@ export class SsdFacilitySyncComponent implements OnInit {
       .subscribe((res: any) => {
         this.blocks = res?.data || [];
         const names = Array.from(new Set(this.ssdUnits.map((u) => u.block)));
+        this.selectedBlockID = null;
         this.groups = names
           .filter((n) => !!n)
           .sort()
           .map((n) => {
-            const b = this.blocks.find(
-              (x: any) => this.blockKey(x.blockName) === this.blockKey(n),
-            );
+            const b = this.matchBlock(n);
             return {
               ssdBlock: n,
               blockID: b ? b.blockID : null,
@@ -431,10 +429,84 @@ export class SsdFacilitySyncComponent implements OnInit {
               mapped: new Set<number>(),
             };
           });
-        this.showBlocks = this.groups.some((g) => !g.blockID);
-        this.onlyUnmapped = this.showBlocks;
         this.loadFacilities(this.groups.filter((g) => g.blockID));
       });
+  }
+
+  /**
+   * AMRIT block for an SSD block name: same name without BPHC / PHC / CHC / Block words,
+   * else the closest name with at most 1-2 letters different ("Jalajali" -> "Jaljali").
+   */
+  private matchBlock(ssdBlock: string): any {
+    const k = this.blockKey(ssdBlock);
+    const exact = this.blocks.find(
+      (x: any) => this.blockKey(x.blockName) === k,
+    );
+    if (exact || !k) return exact;
+    const a = k.replace(/ /g, '');
+    let best: any = null;
+    let bestDist = a.length <= 6 ? 2 : 3;
+    let tie = false;
+    for (const b of this.blocks) {
+      const d = this.distance(a, this.blockKey(b.blockName).replace(/ /g, ''));
+      if (d < bestDist) {
+        best = b;
+        bestDist = d;
+        tie = false;
+      } else if (d === bestDist) {
+        tie = true;
+      }
+    }
+    return best && !tie ? best : null;
+  }
+
+  private distance(a: string, b: string): number {
+    const dp = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      let prev = dp[0];
+      dp[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const tmp = dp[j];
+        dp[j] = Math.min(
+          dp[j] + 1,
+          dp[j - 1] + 1,
+          prev + (a[i - 1] === b[j - 1] ? 0 : 1),
+        );
+        prev = tmp;
+      }
+    }
+    return dp[b.length];
+  }
+
+  /** Block picked at the top: show its SSD facilities. */
+  onSelectBlock() {
+    this.selected.clear();
+    this.filter = 'ALL';
+    this.applyFilter();
+  }
+
+  /** SSD blocks whose name matches no AMRIT block of the district. */
+  get unmatchedGroups(): BlockGroup[] {
+    return this.groups.filter((g) => !g.blockID);
+  }
+
+  /** Put an unmatched SSD block's facilities under the selected AMRIT block. */
+  addToSelectedBlock(g: BlockGroup) {
+    if (!this.selectedBlockID) return;
+    g.blockID = this.selectedBlockID;
+    this.onBlockChange(g);
+  }
+
+  selectedBlockName(): string {
+    const b = this.blocks.find((x: any) => x.blockID === this.selectedBlockID);
+    return b ? b.blockName : '';
+  }
+
+  /** Rows of the selected block (all rows when no block is selected). */
+  private get blockRows(): FacilityRow[] {
+    return this.selectedBlockID
+      ? this.rows.filter((r) => this.group(r)?.blockID === this.selectedBlockID)
+      : this.rows;
   }
 
   /** Block mapping changed for one SSD block. */
@@ -678,16 +750,13 @@ export class SsdFacilitySyncComponent implements OnInit {
   }
 
   get summary() {
-    const s: any = { total: this.rows.length };
+    const rows = this.blockRows;
+    const s: any = { total: rows.length };
     for (const k of Object.keys(this.statusLabels)) s[k] = 0;
-    this.rows.forEach((r) => s[this.status(r)]++);
-    s.facilities = this.rows.filter((r) => r.level === 'FACILITY').length;
-    s.subs = this.rows.filter((r) => r.level === 'SUB').length;
+    rows.forEach((r) => s[this.status(r)]++);
+    s.facilities = rows.filter((r) => r.level === 'FACILITY').length;
+    s.subs = rows.filter((r) => r.level === 'SUB').length;
     return s;
-  }
-
-  get unmappedBlocks(): number {
-    return this.groups.filter((g) => !g.blockID).length;
   }
 
   private matches(r: FacilityRow, f: string): boolean {
@@ -700,7 +769,7 @@ export class SsdFacilitySyncComponent implements OnInit {
   }
 
   count(f: string): number {
-    return this.rows.filter((r) => this.matches(r, f)).length;
+    return this.blockRows.filter((r) => this.matches(r, f)).length;
   }
 
   setFilter(f: string) {
@@ -708,9 +777,12 @@ export class SsdFacilitySyncComponent implements OnInit {
     this.applyFilter();
   }
 
+  /** Parent rows shown only to keep a matching sub-facility under its facility. */
+  contextKeys = new Set<string>();
+
   applyFilter() {
     const q = (this.search || '').trim().toLowerCase();
-    this.dataSource.data = this.rows.filter((r) => {
+    const hit = (r: FacilityRow) => {
       if (!this.matches(r, this.filter)) return false;
       if (!q) return true;
       return [
@@ -719,18 +791,81 @@ export class SsdFacilitySyncComponent implements OnInit {
         this.blockName(r),
         this.parentRow(r)?.ssdName,
       ].some((v) => v && String(v).toLowerCase().includes(q));
-    });
+    };
+    // facility first, its sub-facilities right under it; a facility that does not match
+    // itself is still shown (dimmed) when one of its sub-facilities matches
+    const rows = this.blockRows;
+    const subsOf = new Map<string, FacilityRow[]>();
+    rows
+      .filter((r) => r.level === 'SUB' && r.parentKey)
+      .forEach((r) => {
+        const k = r.parentKey as string;
+        if (!subsOf.has(k)) subsOf.set(k, []);
+        subsOf.get(k)?.push(r);
+      });
+    const out: FacilityRow[] = [];
+    this.contextKeys = new Set<string>();
+    for (const f of rows.filter((r) => r.level === 'FACILITY')) {
+      const subs = (subsOf.get(f.key) || []).filter(hit);
+      const own = hit(f);
+      if (!own && subs.length === 0) continue;
+      if (!own) this.contextKeys.add(f.key);
+      out.push(f, ...subs);
+    }
+    // sub-facilities whose facility row is missing (should not happen) stay visible
+    rows
+      .filter(
+        (r) =>
+          r.level === 'SUB' &&
+          !rows.some((p) => p.key === r.parentKey) &&
+          hit(r),
+      )
+      .forEach((r) => out.push(r));
+    this.dataSource.data = out;
+  }
+
+  /** Number of sub-facilities of a facility row (all, not only the visible ones). */
+  subCount(r: FacilityRow): number {
+    return r.level === 'FACILITY'
+      ? this.rows.filter((x) => x.parentKey === r.key).length
+      : 0;
+  }
+
+  /** Last sub-facility under its facility in the shown list (for the tree line). */
+  isLastSub(r: FacilityRow): boolean {
+    if (r.level !== 'SUB') return false;
+    const list = this.dataSource.data;
+    const next = list[list.indexOf(r) + 1];
+    return !next || next.parentKey !== r.parentKey;
+  }
+
+  /** SSD blocks (and their facility count) that fall under an AMRIT block. */
+  ssdBlocksOf(blockID: number): { names: string[]; facilities: number } {
+    const names = this.groups
+      .filter((g) => g.blockID === blockID)
+      .map((g) => g.ssdBlock);
+    const facilities = this.rows.filter(
+      (r) => r.level === 'FACILITY' && names.includes(r.ssdBlock),
+    ).length;
+    return { names, facilities };
+  }
+
+  /** Block dropdown: blocks with SSD facilities first, each with the SSD blocks mapped to it. */
+  get blockOptions(): { blockID: number; label: string; empty: boolean }[] {
+    return this.blocks
+      .map((b: any) => {
+        const m = this.ssdBlocksOf(b.blockID);
+        const label = m.names.length
+          ? `${b.blockName}  ←  SSD: ${m.names.join(', ')} · ${m.facilities} facilit${m.facilities === 1 ? 'y' : 'ies'}`
+          : `${b.blockName}  (no SSD facilities)`;
+        return { blockID: b.blockID, label, empty: m.names.length === 0 };
+      })
+      .sort((a: any, b: any) => Number(a.empty) - Number(b.empty));
   }
 
   clearSearch() {
     this.search = '';
     this.applyFilter();
-  }
-
-  get visibleGroups(): BlockGroup[] {
-    return this.onlyUnmapped
-      ? this.groups.filter((g) => !g.blockID)
-      : this.groups;
   }
 
   pillClass(r: FacilityRow): string {

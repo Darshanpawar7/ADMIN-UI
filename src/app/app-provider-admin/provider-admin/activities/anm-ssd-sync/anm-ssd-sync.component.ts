@@ -186,15 +186,33 @@ export class AnmSsdSyncComponent implements OnInit {
     if (f === 'NAME_MATCH') return r.matchStatus === 'NAME_MATCH';
     if (f === 'NO_PHONE') return r.matchStatus === 'NO_PHONE';
     if (f === 'NEEDS_ATTENTION')
-      return (
-        r.matchStatus === 'NEED_PHONE_UPDATE' ||
-        r.matchStatus === 'CONTACT_IN_USE' ||
-        r.matchStatus === 'DUPLICATE_PHONE' ||
-        r.matchStatus === 'DUPLICATE_EMPLOYEE_ID' ||
-        r.matchStatus === 'UNKNOWN_DESIGNATION' ||
-        r.matchStatus === 'INVALID'
-      );
+      return ![
+        'IN_SYSTEM',
+        'NEW',
+        'UPDATE_EMPLOYEE_ID',
+        'NAME_MATCH',
+        'NO_PHONE',
+        'INACTIVE',
+      ].includes(r.matchStatus);
     return true;
+  }
+
+  /**
+   * Needs attention = not in AMRIT and cannot be synced from here: no other tab covers it
+   * (not Ready, not Employee ID update, not Same name, not Phone missing, not Inactive). The fix is a data change in SSD
+   * or AMRIT; attentionReasons() groups the rows by reason for the banner.
+   */
+  attentionReasons(): { label: string; count: number }[] {
+    const by = new Map<string, number>();
+    this.rows
+      .filter((r) => this.matches(r, 'NEEDS_ATTENTION'))
+      .forEach((r) => {
+        const l = this.label(r.matchStatus);
+        by.set(l, (by.get(l) || 0) + 1);
+      });
+    return Array.from(by.entries())
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count);
   }
 
   count(f: string): number {
