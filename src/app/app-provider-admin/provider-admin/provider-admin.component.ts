@@ -21,6 +21,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ConfirmationDialogsService } from '../../core/services/dialog/confirmation.service';
 import { HttpServices } from '../../core/services/http-services/http_services.service';
+import { stockScreens } from './stock-movement/stock-movement.config';
 import { SessionStorageService } from 'Common-UI/src/registrar/services/session-storage.service';
 
 @Component({
@@ -29,6 +30,14 @@ import { SessionStorageService } from 'Common-UI/src/registrar/services/session-
   styleUrls: ['./provider-admin.component.css'],
 })
 export class ProviderAdminComponent implements OnInit {
+  readonly stockScreens = stockScreens;
+
+  get stockScreen() {
+    return this.stockScreens.find(
+      (screen) => screen.id === this.Activity_Number,
+    );
+  }
+
   commitDetailsPath: any = 'assets/git-version.json';
   version: any;
   commitDetails: any;
