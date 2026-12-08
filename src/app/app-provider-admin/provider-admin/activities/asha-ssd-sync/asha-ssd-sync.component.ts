@@ -78,6 +78,7 @@ export class AshaSsdSyncComponent {
     { key: 'SYNCABLE', label: 'Ready to sync' },
     { key: 'EMPLOYEE_ID_UPDATE', label: 'Employee ID update' },
     { key: 'NEEDS_ATTENTION', label: 'Needs attention' },
+    { key: 'INACTIVE', label: 'Inactive in SSD' },
   ];
 
   readonly statusLabels: { [k: string]: string } = {
@@ -134,6 +135,7 @@ export class AshaSsdSyncComponent {
     if (f === 'NOT_IN_SYSTEM') return !r.inSystem;
     if (f === 'SYNCABLE') return r.syncable && !r.employeeIdUpdatable;
     if (f === 'EMPLOYEE_ID_UPDATE') return r.employeeIdUpdatable;
+    if (f === 'INACTIVE') return r.matchStatus === 'INACTIVE';
     if (f === 'NEEDS_ATTENTION')
       return (
         !r.syncable &&
@@ -142,6 +144,24 @@ export class AshaSsdSyncComponent {
         r.matchStatus !== 'INACTIVE'
       );
     return true;
+  }
+
+  /**
+   * Needs attention = not in AMRIT and cannot be synced from here: no other tab covers it
+   * (not Ready, not Employee ID update, not Inactive). The fix is a data change in SSD
+   * or AMRIT; attentionReasons() groups the rows by reason for the banner.
+   */
+  attentionReasons(): { label: string; count: number }[] {
+    const by = new Map<string, number>();
+    this.rows
+      .filter((r) => this.matches(r, 'NEEDS_ATTENTION'))
+      .forEach((r) => {
+        const l = this.label(r.matchStatus);
+        by.set(l, (by.get(l) || 0) + 1);
+      });
+    return Array.from(by.entries())
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count);
   }
 
   count(f: string): number {

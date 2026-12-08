@@ -91,40 +91,18 @@
   </div>
 
   <ng-container *ngIf="summary">
-    <div class="kpis">
-      <button class="kpi" [class.active]="filter === 'READY'" (click)="setFilter('READY')">
-        <span class="kpi-icon k-blue"><mat-icon>add_location_alt</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.mappable }}</span><span class="kpi-label">Ready to map</span></span>
-      </button>
-      <button class="kpi" [class.active]="filter === 'MAPPED'" (click)="setFilter('MAPPED')">
-        <span class="kpi-icon k-green"><mat-icon>verified</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.MAPPED }}</span><span class="kpi-label">Already mapped</span></span>
-      </button>
-      <button class="kpi" [class.active]="filter === 'NO_USER'" (click)="setFilter('NO_USER')">
-        <span class="kpi-icon k-amber"><mat-icon>person_off</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.NO_USER }}</span><span class="kpi-label">User not in AMRIT</span></span>
-      </button>
-      <button class="kpi" [class.active]="filter === 'FACILITY'" (click)="setFilter('FACILITY')">
-        <span class="kpi-icon k-violet"><mat-icon>domain_disabled</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ count('FACILITY') }}</span><span class="kpi-label">Sub-centre missing</span></span>
-      </button>
-      <button class="kpi" [class.active]="filter === 'NO_VILLAGES'" (click)="setFilter('NO_VILLAGES')">
-        <span class="kpi-icon k-grey"><mat-icon>wrong_location</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.NO_VILLAGES }}</span><span class="kpi-label">Sub-centre without villages</span></span>
-      </button>
-    </div>
 
     <div class="ssd-card table-card">
       <div class="toolbar">
-        <div class="tabs">
-          <button *ngFor="let f of filters" class="tab" [class.active]="filter === f.key" (click)="setFilter(f.key)">
-            {{ f.label }} <span class="tab-count">{{ count(f.key) }}</span>
-          </button>
-        </div>
         <div class="search">
           <mat-icon>search</mat-icon>
           <input [(ngModel)]="search" name="search" placeholder="Search name, ID, phone, sub-centre" (input)="applyFilter()" />
           <mat-icon class="clear" *ngIf="search" (click)="clearSearch()">close</mat-icon>
+        </div>
+        <div class="tabs">
+          <button *ngFor="let f of filters" class="tab" [class.active]="filter === f.key" (click)="setFilter(f.key)">
+            {{ f.label }} <span class="tab-count">{{ count(f.key) }}</span>
+          </button>
         </div>
       </div>
 

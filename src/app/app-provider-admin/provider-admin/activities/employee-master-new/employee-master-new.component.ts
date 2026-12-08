@@ -1795,6 +1795,7 @@ export class EmployeeMasterNewComponent implements OnInit {
   /** Sync ASHA from the SSD portal. */
   openAshaSync() {
     this.ashaSsdSync = true;
+    this.anmSsdSync = false;
     this.employeeMasterUpload = false;
     this.tableMode = false;
     this.formMode = false;

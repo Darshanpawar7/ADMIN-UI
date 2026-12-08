@@ -194,18 +194,7 @@
             (click)="openAshaSync()"
             style="margin-left: 10px"
           >
-            Sync ASHA
-          </button>
-        </div>
-        <div>
-          <button
-            mat-raised-button
-            color="primary"
-            class="pull-right mat_blue"
-            (click)="openAnmSync()"
-            style="margin-left: 10px"
-          >
-            Sync ANM / CHO
+            SSD Data Sync
           </button>
         </div>
         <div>
@@ -1243,10 +1232,29 @@
   <div *ngIf="employeeMasterUpload">
     <app-employee-master-bulk-upload (closeUpload)="closeBulkUpload()"></app-employee-master-bulk-upload>
   </div>
+  <!-- SSD Data Sync: one screen, ASHA or ANM / CHO picked in its header -->
   <div *ngIf="anmSsdSync">
-    <app-anm-ssd-sync (closeSync)="closeAnmSync($event)"></app-anm-ssd-sync>
+    <app-anm-ssd-sync (closeSync)="closeAnmSync($event)">
+      <div class="ssd-switch" ssdSwitch>
+        <button type="button" [class.active]="ashaSsdSync" (click)="openAshaSync()">
+          <mat-icon>groups</mat-icon> ASHA
+        </button>
+        <button type="button" [class.active]="anmSsdSync" (click)="openAnmSync()">
+          <mat-icon>medical_services</mat-icon> ANM / CHO
+        </button>
+      </div>
+    </app-anm-ssd-sync>
   </div>
   <div *ngIf="ashaSsdSync">
-    <app-asha-ssd-sync (closeSync)="closeAshaSync($event)"></app-asha-ssd-sync>
+    <app-asha-ssd-sync (closeSync)="closeAshaSync($event)">
+      <div class="ssd-switch" ssdSwitch>
+        <button type="button" [class.active]="ashaSsdSync" (click)="openAshaSync()">
+          <mat-icon>groups</mat-icon> ASHA
+        </button>
+        <button type="button" [class.active]="anmSsdSync" (click)="openAnmSync()">
+          <mat-icon>medical_services</mat-icon> ANM / CHO
+        </button>
+      </div>
+    </app-asha-ssd-sync>
   </div>
 </div>

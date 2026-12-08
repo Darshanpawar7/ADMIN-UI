@@ -3,12 +3,13 @@
     <div class="head-left">
       <div class="head-icon"><mat-icon>medical_services</mat-icon></div>
       <div>
-        <h3 class="title">Sync ANM / CHO from SSD Portal</h3>
+        <h3 class="title">SSD Data Sync · ANM / CHO</h3>
         <p class="subtitle">
           ANM → designation ANM, Community Health Officer → CHO. Username = contact no = SSD phone, Employee ID = emp_id.
         </p>
       </div>
     </div>
+    <ng-content select="[ssdSwitch]"></ng-content>
     <button mat-stroked-button class="btn-back" (click)="back()">
       <mat-icon>arrow_back</mat-icon> Back
     </button>
@@ -70,44 +71,27 @@
   </div>
 
   <ng-container *ngIf="summary">
-    <div class="kpis">
-      <button class="kpi" [class.active]="filter === 'IN_SYSTEM'" (click)="setFilter('IN_SYSTEM')">
-        <span class="kpi-icon k-green"><mat-icon>verified_user</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.IN_SYSTEM }}</span><span class="kpi-label">In system</span></span>
-      </button>
-      <button class="kpi" [class.active]="filter === 'SYNCABLE'" (click)="setFilter('SYNCABLE')">
-        <span class="kpi-icon k-blue"><mat-icon>person_add</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.NEW }}</span><span class="kpi-label">Will be created</span></span>
-      </button>
-      <button class="kpi" [class.active]="filter === 'EMPLOYEE_ID_UPDATE'" (click)="setFilter('EMPLOYEE_ID_UPDATE')">
-        <span class="kpi-icon k-violet"><mat-icon>badge</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.UPDATE_EMPLOYEE_ID }}</span><span class="kpi-label">Employee ID to update</span></span>
-      </button>
-      <button class="kpi" [class.active]="filter === 'NAME_MATCH'" (click)="setFilter('NAME_MATCH')">
-        <span class="kpi-icon k-amber"><mat-icon>people_alt</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.NAME_MATCH }}</span><span class="kpi-label">Same name found</span></span>
-      </button>
-      <button class="kpi" [class.active]="filter === 'NO_PHONE'" (click)="setFilter('NO_PHONE')">
-        <span class="kpi-icon k-grey"><mat-icon>phone_disabled</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ summary.NO_PHONE || 0 }}</span><span class="kpi-label">Phone missing / invalid in SSD</span></span>
-      </button>
-      <button class="kpi" [class.active]="filter === 'NEEDS_ATTENTION'" (click)="setFilter('NEEDS_ATTENTION')">
-        <span class="kpi-icon k-grey"><mat-icon>report_problem</mat-icon></span>
-        <span class="kpi-body"><span class="kpi-value">{{ count('NEEDS_ATTENTION') }}</span><span class="kpi-label">Needs attention</span></span>
-      </button>
-    </div>
-
     <div class="ssd-card table-card">
       <div class="toolbar">
+        <div class="search">
+          <mat-icon>search</mat-icon>
+          <input [(ngModel)]="search" name="search" placeholder="Search name, phone, emp_id, facility" (input)="applyFilter()" />
+          <mat-icon class="clear" *ngIf="search" (click)="clearSearch()">close</mat-icon>
+        </div>
         <div class="tabs">
           <button *ngFor="let f of filters" class="tab" [class.active]="filter === f.key" (click)="setFilter(f.key)">
             {{ f.label }} <span class="tab-count">{{ count(f.key) }}</span>
           </button>
         </div>
-        <div class="search">
-          <mat-icon>search</mat-icon>
-          <input [(ngModel)]="search" name="search" placeholder="Search name, phone, emp_id, facility" (input)="applyFilter()" />
-          <mat-icon class="clear" *ngIf="search" (click)="clearSearch()">close</mat-icon>
+      </div>
+
+      <div class="attention-note" *ngIf="filter === 'NEEDS_ATTENTION' && count('NEEDS_ATTENTION') > 0">
+        <mat-icon>report_problem</mat-icon>
+        <div>
+          <div class="attention-title">These rows are not in AMRIT and cannot be synced from here. Fix the data in SSD or in AMRIT, then fetch again.</div>
+          <div class="attention-reasons">
+            <span class="reason" *ngFor="let a of attentionReasons()">{{ a.label }} <b>{{ a.count }}</b></span>
+          </div>
         </div>
       </div>
 
