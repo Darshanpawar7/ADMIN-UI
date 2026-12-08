@@ -20,7 +20,7 @@
  * along with this program.  If not, see https://www.gnu.org/licenses/.
  */
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { ConfigService } from 'src/app/core/services/config/config.service';
 // import { Observable } from 'rxjs/Observable';
 // import 'rxjs/add/operator/catch';
@@ -148,6 +148,23 @@ export class ItemService {
     return this.http.get(this.setDiscontinueUrl);
     // .map(this.extractData)
     // .catch(this.handleError)
+  }
+
+  createAssetItem(bufferItem: any) {
+    this.createItemUrl = this.adminBaseUrl + 'assetManagement/save';
+    return this.http.post(this.createItemUrl, bufferItem);
+    // .map(this.extractData)
+    // .catch(this.handleError)
+  }
+
+  getAsset(assetType?: string) {
+    let params = new HttpParams();
+    if (assetType) {
+      params = params.set('assetType', assetType);
+    }
+    return this.http.get(this.adminBaseUrl + 'assetManagement/getAll', {
+      params,
+    });
   }
 
   //     private extractCustomData(res: Response) {

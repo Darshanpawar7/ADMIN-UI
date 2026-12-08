@@ -1,0 +1,245 @@
+<!-- Serviceline / State: only when item-master did not pass providerServiceMapID -->
+<div class="row" *ngIf="standaloneMode">
+  <form autocomplete="off" class="col-12 row">
+    <div class="col-3">
+      <mat-form-field [style.width]="'100%'" class="hide_underline">
+        <mat-label>Serviceline</mat-label>
+        <mat-select
+          [(ngModel)]="service"
+          [ngModelOptions]="{ standalone: true }"
+          (selectionChange)="getStates(service)"
+          required
+        >
+          <mat-option *ngFor="let item of services" [value]="item">
+            {{ item.serviceName }}
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <div class="col-3">
+      <mat-form-field [style.width]="'100%'" class="hide_underline">
+        <mat-label>State</mat-label>
+        <mat-select
+          [(ngModel)]="state"
+          [ngModelOptions]="{ standalone: true }"
+          required
+        >
+          <mat-option
+            *ngFor="let item of states"
+            [value]="item"
+            (click)="setProviderServiceMapID(item.providerServiceMapID)"
+          >
+            {{ item.stateName }}
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+  </form>
+</div>
+
+<div class="asset-management-layout" *ngIf="showTableFlag">
+  <!-- Add / Edit asset -->
+  <section class="asset-management-card asset-entry-card">
+    <h5 class="asset-card-heading">
+      {{ editingAssetId === null ? "Add asset" : "Edit asset" }}
+    </h5>
+    <div class="asset-management-fields">
+      <mat-form-field appearance="outline">
+        <mat-label>Type of asset</mat-label>
+        <mat-select
+          [(ngModel)]="assetType"
+          [ngModelOptions]="{ standalone: true }"
+          required
+        >
+          <mat-option *ngFor="let type of assetTypes" [value]="type.value">
+            {{ type.label }}
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Asset code</mat-label>
+        <input
+          matInput
+          [(ngModel)]="assetCode"
+          [ngModelOptions]="{ standalone: true }"
+          minlength="1"
+          maxlength="15"
+          required
+        />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Asset name</mat-label>
+        <input
+          matInput
+          [(ngModel)]="assetName"
+          [ngModelOptions]="{ standalone: true }"
+          minlength="1"
+          maxlength="100"
+          required
+        />
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="asset-description-field">
+        <mat-label>Asset description (Optional)</mat-label>
+        <textarea
+          matInput
+          [(ngModel)]="assetDescription"
+          [ngModelOptions]="{ standalone: true }"
+          maxlength="300"
+          rows="3"
+        ></textarea>
+      </mat-form-field>
+    </div>
+    <p class="asset-field-help">
+      Asset code must be unique. Asset name must be unique within its type.
+    </p>
+    <div class="asset-management-actions">
+      <button mat-stroked-button type="button" (click)="clearAssetForm()">
+        Clear
+      </button>
+      <button
+        mat-raised-button
+        color="primary"
+        type="button"
+        [disabled]="!canSaveAsset"
+        (click)="saveAsset()"
+      >
+        {{ editingAssetId === null ? "Save" : "Update" }}
+      </button>
+    </div>
+  </section>
+
+  <!-- Assets by type -->
+  <section class="asset-management-card asset-list-card">
+    <div class="asset-list-heading">
+      <h5 class="asset-card-heading">Assets by type</h5>
+      <div class="asset-list-toolbar">
+        <mat-form-field appearance="outline" class="asset-type-filter">
+          <mat-label>Type</mat-label>
+          <mat-select
+            [(ngModel)]="assetTypeFilter"
+            [ngModelOptions]="{ standalone: true }"
+            (selectionChange)="onAssetFilterChange($event.value)"
+          >
+            <mat-option
+              *ngFor="let type of assetTypeFilters"
+              [value]="type.value"
+            >
+              {{ type.label }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="asset-search-field">
+          <mat-label>In-Table Search</mat-label>
+          <input
+            matInput
+            [(ngModel)]="filterTerm"
+            [ngModelOptions]="{ standalone: true }"
+            #assetFilterTerm
+            (keyup)="filterAssetFromList(assetFilterTerm.value)"
+          />
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <mat-table [dataSource]="filteredAssets" class="asset-mat-table">
+        <ng-container matColumnDef="sno">
+          <mat-header-cell *matHeaderCellDef>S.No.</mat-header-cell>
+          <mat-cell *matCellDef="let asset">
+            {{ filteredAssets.filteredData.indexOf(asset) + 1 }}
+          </mat-cell>
+        </ng-container>
+
+        <ng-container matColumnDef="assetType">
+          <mat-header-cell *matHeaderCellDef>Type of asset</mat-header-cell>
+          <mat-cell *matCellDef="let asset">
+            <span class="asset-type-chip">{{
+              getAssetTypeLabel(asset.assetType)
+            }}</span>
+          </mat-cell>
+        </ng-container>
+
+        <ng-container matColumnDef="assetCode">
+          <mat-header-cell *matHeaderCellDef>Asset code</mat-header-cell>
+          <mat-cell *matCellDef="let asset">{{ asset.assetCode }}</mat-cell>
+        </ng-container>
+
+        <ng-container matColumnDef="assetName">
+          <mat-header-cell *matHeaderCellDef>Asset name</mat-header-cell>
+          <mat-cell *matCellDef="let asset">{{ asset.assetName }}</mat-cell>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <mat-header-cell *matHeaderCellDef>Status</mat-header-cell>
+          <mat-cell *matCellDef="let asset">{{
+            getStatusLabel(asset)
+          }}</mat-cell>
+        </ng-container>
+
+        <ng-container matColumnDef="edit">
+          <mat-header-cell *matHeaderCellDef>Edit</mat-header-cell>
+          <mat-cell *matCellDef="let asset">
+            <button
+              mat-icon-button
+              type="button"
+              matTooltip="Edit"
+              style="border: unset; background-color: unset"
+              *ngIf="!asset.deleted"
+              (click)="editAsset(asset)"
+            >
+              <mat-icon>edit</mat-icon>
+            </button>
+          </mat-cell>
+        </ng-container>
+
+        <ng-container matColumnDef="action">
+          <mat-header-cell *matHeaderCellDef>Action</mat-header-cell>
+          <mat-cell *matCellDef="let asset">
+            <button
+              mat-raised-button
+              type="button"
+              class="mat_green"
+              color="accent"
+              *ngIf="asset.deleted"
+              (click)="activateDeactivate(asset, false)"
+            >
+              Unblock
+            </button>
+            <button
+              mat-raised-button
+              type="button"
+              color="primary"
+              class="mat_blue"
+              *ngIf="!asset.deleted"
+              (click)="activateDeactivate(asset, true)"
+            >
+              Block
+            </button>
+          </mat-cell>
+        </ng-container>
+
+        <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
+        <mat-row
+          *matRowDef="let row; columns: displayedColumns"
+          [style.opacity]="row.deleted ? 0.6 : 1"
+        ></mat-row>
+      </mat-table>
+    </div>
+
+    <div
+      *ngIf="filteredAssets.filteredData.length === 0"
+      class="asset-no-records"
+    >
+      <strong>No records found</strong>
+    </div>
+
+    <mat-paginator
+      #assetPaginator
+      [hidden]="filteredAssets.filteredData.length === 0"
+      [pageSizeOptions]="[5, 10, 25]"
+      [pageSize]="5"
+      showFirstLastButtons
+    ></mat-paginator>
+  </section>
+</div>

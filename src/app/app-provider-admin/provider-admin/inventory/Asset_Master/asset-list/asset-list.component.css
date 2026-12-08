@@ -1,0 +1,183 @@
+:host {
+  display: block;
+}
+
+.asset-management-layout {
+  display: grid;
+  grid-template-columns: minmax(270px, 0.8fr) minmax(0, 1.6fr);
+  align-items: start;
+  gap: 18px;
+  box-sizing: border-box;
+  padding: 14px;
+}
+
+.asset-management-card {
+  min-width: 0;
+  padding: 18px;
+  background: #fff;
+  border: 1px solid #e1e7ed;
+  border-radius: 8px;
+  box-shadow: 0 3px 12px rgba(28, 48, 69, 0.07);
+}
+
+.asset-entry-card {
+  padding: 20px 22px 24px;
+}
+
+.asset-card-heading {
+  margin: 0 0 16px;
+  color: #233746;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.asset-management-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.asset-management-fields mat-form-field {
+  width: 100%;
+}
+
+.asset-management-fields input.mat-mdc-input-element,
+.asset-management-fields textarea.mat-mdc-input-element {
+  text-align: left;
+}
+
+:host ::ng-deep .asset-management-fields .mat-mdc-text-field-wrapper .mat-mdc-form-field-flex .mat-mdc-floating-label,
+:host ::ng-deep .asset-type-filter .mat-mdc-text-field-wrapper .mat-mdc-form-field-flex .mat-mdc-floating-label {
+  top: 50% !important;
+}
+
+:host ::ng-deep .asset-description-field .mat-mdc-floating-label.mdc-floating-label--float-above {
+  top: calc(50% - 6px) !important;
+}
+
+:host ::ng-deep .asset-management-fields .mat-mdc-form-field-infix,
+:host ::ng-deep .asset-type-filter .mat-mdc-form-field-infix {
+  display: flex;
+  align-items: center;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+:host ::ng-deep .asset-management-fields .mat-mdc-select-trigger,
+:host ::ng-deep .asset-type-filter .mat-mdc-select-trigger {
+  height: 100%;
+  align-items: center;
+}
+
+:host ::ng-deep .asset-management-fields .mat-mdc-select-value,
+:host ::ng-deep .asset-type-filter .mat-mdc-select-value {
+  text-align: left;
+}
+
+:host ::ng-deep .asset-management-fields .mat-mdc-text-field-wrapper.mdc-text-field--outlined,
+:host ::ng-deep .asset-type-filter .mat-mdc-text-field-wrapper.mdc-text-field--outlined {
+  padding: 0 16px !important;
+}
+
+:host ::ng-deep .asset-description-field textarea.mat-mdc-input-element {
+  padding-top: 22px !important;
+}
+
+:host ::ng-deep .asset-management-fields .mdc-notched-outline,
+:host ::ng-deep .asset-type-filter .mdc-notched-outline {
+  height: 100% !important;
+}
+
+.asset-field-help {
+  margin: 0 0 14px;
+  color: #657482;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.asset-management-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.asset-list-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.asset-list-toolbar {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.asset-search-field {
+  width: 200px;
+}
+
+.asset-mat-table {
+  min-width: 600px;
+  color: #344452;
+  font-size: 13px;
+}
+
+.asset-mat-table .mat-mdc-header-cell,
+.asset-mat-table .mat-header-cell {
+  background: #f5f7f9;
+  color: #526170;
+  font-weight: 600;
+}
+
+.asset-no-records {
+  padding: 28px 12px;
+  color: #74818d;
+  text-align: center;
+  font-size: 16px;
+}
+
+.asset-type-filter {
+  width: 150px;
+}
+
+.asset-type-chip {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 12px;
+  background: #e8f0fb;
+  color: #285d9b;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.asset-empty-state {
+  padding: 28px 12px !important;
+  color: #74818d;
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .asset-management-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .asset-entry-card {
+    max-width: 440px;
+  }
+}
+
+@media (max-width: 575px) {
+  .asset-management-card {
+    padding: 14px;
+  }
+
+  .asset-list-heading,
+  .asset-list-toolbar {
+    flex-direction: column;
+  }
+}
