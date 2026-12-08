@@ -1,0 +1,772 @@
+<div class="container-fluid stock-movement">
+  <div class="page-header">
+    <div>
+      <h4>
+        <strong>{{ screen.title }}</strong>
+      </h4>
+      <p class="hint-text" *ngIf="context?.storeName">
+        {{ context?.storeName }} · {{ level }} level
+      </p>
+    </div>
+  </div>
+
+  <section class="stock-panel" *ngIf="needsServiceSelection">
+    <h5 class="panel-title">Serviceline and State</h5>
+    <div class="row">
+      <div class="col-xs-12 col-sm-6 col-md-4 col-lg-3">
+        <mat-form-field [style.width]="'100%'">
+          <mat-label>Serviceline</mat-label>
+          <mat-select
+            required
+            name="serviceline"
+            [ngModel]="serviceline"
+            (ngModelChange)="selectServiceline($event)"
+          >
+            <mat-option *ngFor="let item of serviceLines" [value]="item">
+              {{ item.serviceName }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="col-xs-12 col-sm-6 col-md-4 col-lg-3">
+        <mat-form-field [style.width]="'100%'">
+          <mat-label>State</mat-label>
+          <mat-select
+            required
+            name="state"
+            [disabled]="!serviceline"
+            [ngModel]="providerServiceMapID"
+            (ngModelChange)="selectState($event)"
+          >
+            <mat-option
+              *ngFor="let item of states"
+              [value]="item.providerServiceMapID"
+            >
+              {{ item.stateName }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+    </div>
+    <p class="hint-text" *ngIf="!providerServiceMapID">
+      Select a serviceline and state to load the store and its stock.
+    </p>
+  </section>
+
+  <section class="stock-panel" *ngIf="contextLoading">
+    <p class="empty-state">Loading your Inventory store…</p>
+  </section>
+
+  <section class="stock-panel" *ngIf="blockedMessage">
+    <p class="empty-state" role="status">{{ blockedMessage }}</p>
+  </section>
+
+  <form
+    *ngIf="canEnter"
+    #stockForm="ngForm"
+    autocomplete="off"
+    (ngSubmit)="submit(stockForm)"
+  >
+    <section class="stock-panel">
+      <h5 class="panel-title">{{ screen.section }}</h5>
+
+      <dl class="info-strip">
+        <div>
+          <dt>Serviceline</dt>
+          <dd>{{ serviceline?.serviceName || "Inventory" }}</dd>
+        </div>
+        <div *ngIf="stateName">
+          <dt>State</dt>
+          <dd>{{ stateName }}</dd>
+        </div>
+        <div>
+          <dt>Level</dt>
+          <dd>{{ level }}</dd>
+        </div>
+        <div *ngFor="let field of infoFields; trackBy: trackField">
+          <dt>{{ field.label }}</dt>
+          <dd>{{ displayValue(values, field.key) || "–" }}</dd>
+        </div>
+      </dl>
+
+      <div class="row">
+        <ng-container *ngFor="let field of inputFields; trackBy: trackField">
+          <ng-container
+            *ngTemplateOutlet="
+              fieldControl;
+              context: {
+                $implicit: field,
+                row: values,
+                prefix: 'header-',
+                col: 'col-xs-12 col-sm-6 col-md-4 col-lg-3'
+              }
+            "
+          ></ng-container>
+        </ng-container>
+      </div>
+
+      <div
+        class="template-download"
+        *ngIf="
+          screen.id === 'receipt' &&
+          level === 'State' &&
+          values['method'] === 'Upload document' &&
+          values['transfer']
+        "
+      >
+        <button
+          type="button"
+          mat-stroked-button
+          color="primary"
+          (click)="downloadReceiptTemplate()"
+        >
+          <mat-icon>download</mat-icon> Download Template
+        </button>
+        <span class="hint-text"
+          >Fill Actual Qty, Damaged Qty, Reason and Remarks, then upload the
+          file. Rows are filled into the items below for review.</span
+        >
+      </div>
+    </section>
+
+    <section class="stock-panel">
+      <div class="panel-header">
+        <h5 class="panel-title">
+          {{ screen.id === "receipt" ? "Items from Transfer" : "Items" }}
+          <span class="count" *ngIf="lines.length">({{ lines.length }})</span>
+        </h5>
+        <button
+          type="button"
+          mat-raised-button
+          color="primary"
+          class="mat_blue"
+          *ngIf="screen.id !== 'receipt' && screen.id !== 'local-purchase'"
+          (click)="addLine()"
+        >
+          <mat-icon>add</mat-icon> Add Item
+        </button>
+      </div>
+
+      <p class="empty-state" *ngIf="screen.id === 'receipt' && !lines.length">
+        Select a transfer reference above to load its items.
+      </p>
+
+      <div class="item-line" *ngFor="let line of lines; index as i">
+        <div class="item-line-header">
+          <span class="item-line-title">{{
+            screen.id === "receipt" ? line["item"] : "Item " + (i + 1)
+          }}</span>
+          <button
+            *ngIf="screen.id !== 'receipt' && lines.length > 1"
+            type="button"
+            mat-icon-button
+            color="warn"
+            matTooltip="Remove item"
+            [attr.aria-label]="'Remove item ' + (i + 1)"
+            (click)="removeLine(i)"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+
+        <ng-container *ngIf="screen.id === 'receipt'; else editableLine">
+          <dl class="info-strip info-strip-small">
+            <div>
+              <dt>Batch No.</dt>
+              <dd>{{ displayValue(line, "batch") }}</dd>
+            </div>
+            <div>
+              <dt>Expiry Date</dt>
+              <dd>{{ displayValue(line, "expiry") }}</dd>
+            </div>
+            <div>
+              <dt>Transferred Quantity</dt>
+              <dd>{{ displayValue(line, "qty") }}</dd>
+            </div>
+          </dl>
+          <div class="row">
+            <div class="col-xs-12 col-sm-6 col-md-4 col-lg-3">
+              <mat-form-field [style.width]="'100%'">
+                <mat-label>Actual Quantity Received</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  required
+                  [min]="0"
+                  [max]="transferredQty(line)"
+                  [name]="'actual-' + i"
+                  [(ngModel)]="line['actual']"
+                />
+              </mat-form-field>
+            </div>
+            <div class="col-xs-12 col-sm-6 col-md-4 col-lg-3">
+              <mat-form-field [style.width]="'100%'">
+                <mat-label>Damaged Quantity</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  [min]="0"
+                  [max]="transferredQty(line)"
+                  [name]="'damaged-' + i"
+                  [(ngModel)]="line['damaged']"
+                />
+              </mat-form-field>
+            </div>
+            <div
+              class="col-xs-12 col-sm-6 col-md-4 col-lg-3"
+              *ngIf="needsReason(line)"
+            >
+              <mat-form-field [style.width]="'100%'">
+                <mat-label>Damage / Short Reason</mat-label>
+                <mat-select
+                  required
+                  [name]="'reason-' + i"
+                  [(ngModel)]="line['reason']"
+                >
+                  <mat-option
+                    *ngFor="let reason of discrepancyReasons"
+                    [value]="reason"
+                  >
+                    {{ reason }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+            <div
+              class="col-xs-12 col-sm-6 col-md-4 col-lg-3"
+              *ngIf="hasDamage(line)"
+            >
+              <mat-form-field [style.width]="'100%'">
+                <mat-label>Damage Remarks</mat-label>
+                <textarea
+                  matInput
+                  cdkTextareaAutosize
+                  cdkAutosizeMinRows="1"
+                  cdkAutosizeMaxRows="4"
+                  required
+                  [name]="'damage-remarks-' + i"
+                  [(ngModel)]="line['damageRemarks']"
+                ></textarea>
+              </mat-form-field>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-template #editableLine>
+          <div class="row">
+            <ng-container
+              *ngFor="let field of lineInputFields; trackBy: trackField"
+            >
+              <ng-container
+                *ngTemplateOutlet="
+                  fieldControl;
+                  context: {
+                    $implicit: field,
+                    row: line,
+                    prefix: 'line-' + i + '-',
+                    col: lineColumn(field)
+                  }
+                "
+              ></ng-container>
+            </ng-container>
+          </div>
+          <div
+            class="line-footer"
+            *ngIf="
+              lineInfoFields.length ||
+              screen.id === 'stock-entry' ||
+              isNearExpiry(line)
+            "
+          >
+            <dl class="info-strip info-strip-small">
+              <div *ngFor="let field of lineInfoFields; trackBy: trackField">
+                <dt>{{ field.label }}</dt>
+                <dd>{{ displayValue(line, field.key) || "–" }}</dd>
+              </div>
+              <div *ngIf="screen.id === 'stock-entry'">
+                <dt>Line Amount</dt>
+                <dd>{{ formatAmount(lineAmount(line)) }}</dd>
+              </div>
+            </dl>
+            <p class="warning-text" *ngIf="isNearExpiry(line)" role="status">
+              <mat-icon inline>warning</mat-icon>
+              Batch {{ line["batch"] }} expires on
+              {{ displayValue(line, "expiry") }}, within the expiry alert
+              period.
+            </p>
+          </div>
+        </ng-template>
+      </div>
+
+      <div class="items-total" *ngIf="screen.id === 'stock-entry'">
+        <p class="warning-text" *ngIf="invoiceCostDiffers" role="status">
+          <mat-icon inline>warning</mat-icon>
+          Invoice cost differs from the item total.
+        </p>
+        <span class="total-label">Item total</span>
+        <strong>{{ formatAmount(lineTotal) }}</strong>
+      </div>
+    </section>
+
+    <div class="form-actions">
+      <button
+        type="button"
+        mat-raised-button
+        color="primary"
+        class="mat_blue"
+        [disabled]="saving"
+        (click)="confirmReset(stockForm)"
+      >
+        Reset
+      </button>
+      <button
+        type="submit"
+        mat-raised-button
+        color="accent"
+        class="mat_green"
+        [disabled]="
+          saving || stockForm.invalid || missingRequiredFile || !lines.length
+        "
+      >
+        {{ screen.action }}
+      </button>
+    </div>
+  </form>
+
+  <section class="stock-panel stock-receipt" *ngIf="transferReceipt">
+    <div class="panel-header">
+      <h5 class="panel-title">Transfer Receipt</h5>
+      <button
+        type="button"
+        mat-raised-button
+        color="primary"
+        class="mat_blue"
+        (click)="printReceipt()"
+      >
+        <mat-icon>print</mat-icon> Print Receipt
+      </button>
+    </div>
+    <dl class="info-strip">
+      <div>
+        <dt>Transfer No.</dt>
+        <dd>{{ transferReceipt.transferNo }}</dd>
+      </div>
+      <div>
+        <dt>Reference Number</dt>
+        <dd>{{ transferReceipt.referenceNo }}</dd>
+      </div>
+      <div>
+        <dt>Transfer Date</dt>
+        <dd>{{ formatApiDate(transferReceipt.transferDate) }}</dd>
+      </div>
+      <div>
+        <dt>From Store</dt>
+        <dd>{{ transferReceipt.fromStore.storeName }}</dd>
+      </div>
+      <div>
+        <dt>To Store</dt>
+        <dd>
+          {{ transferReceipt.toStore.storeName }}
+          <span class="location" *ngIf="storeLocation(transferReceipt.toStore)"
+            >({{ storeLocation(transferReceipt.toStore) }})</span
+          >
+        </dd>
+      </div>
+      <div *ngIf="transferReceipt.challanNo">
+        <dt>Vehicle / Challan No.</dt>
+        <dd>{{ transferReceipt.challanNo }}</dd>
+      </div>
+      <div>
+        <dt>Status</dt>
+        <dd>
+          <span class="status-badge">{{ transferReceipt.status }}</span>
+        </dd>
+      </div>
+    </dl>
+    <div class="table-responsive">
+      <table class="table table-striped table-hover">
+        <thead>
+          <tr>
+            <th>S.No.</th>
+            <th>Item</th>
+            <th>Batch</th>
+            <th>Expiry</th>
+            <th class="text-end">Quantity</th>
+            <th class="text-end" *ngIf="canViewPrice">Unit Price</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of transferReceipt.items; index as i">
+            <td>{{ i + 1 }}</td>
+            <td>{{ item.itemName }}</td>
+            <td>{{ item.batchNo }}</td>
+            <td>{{ formatApiDate(item.expiryDate) }}</td>
+            <td class="text-end">{{ item.quantity }}</td>
+            <td class="text-end" *ngIf="canViewPrice">
+              {{ formatAmount(item.unitPrice) }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="signatures">
+      <span>Sender signature</span><span>Receiver signature</span>
+    </div>
+  </section>
+
+  <section
+    class="stock-panel"
+    *ngIf="screen.id === 'local-purchase' && canEnter"
+  >
+    <h5 class="panel-title">My Recent Purchases</h5>
+    <p class="hint-text" *ngIf="!myPurchases.length">No local purchases yet.</p>
+    <div class="table-responsive" *ngIf="myPurchases.length">
+      <table class="table table-striped table-hover">
+        <thead>
+          <tr>
+            <th>Purchase No.</th>
+            <th>Invoice No.</th>
+            <th>Invoice Date</th>
+            <th>Supplier</th>
+            <th class="text-end">Quantity</th>
+            <th>Status</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let purchase of myPurchases">
+            <td>{{ purchase.localPurchaseNo }}</td>
+            <td>{{ purchase.invoiceNo }}</td>
+            <td>{{ formatApiDate(purchase.invoiceDate) }}</td>
+            <td>{{ purchase.supplierName }}</td>
+            <td class="text-end">{{ purchase.totalQuantity }}</td>
+            <td>
+              <span
+                class="status-badge"
+                [ngClass]="'status-' + purchase.approvalStatus.toLowerCase()"
+                >{{ purchase.approvalStatus }}</span
+              >
+            </td>
+            <td>{{ purchase.reason || "–" }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section
+    class="stock-panel"
+    *ngIf="screen.id === 'local-purchase' && canApprove"
+  >
+    <h5 class="panel-title">
+      Pending Approvals
+      <span class="count" *ngIf="pendingApprovals.length"
+        >({{ pendingApprovals.length }})</span
+      >
+    </h5>
+    <p class="hint-text" *ngIf="!pendingApprovals.length">
+      No local purchases are waiting for your approval.
+    </p>
+    <div class="table-responsive" *ngIf="pendingApprovals.length">
+      <table class="table table-striped table-hover">
+        <thead>
+          <tr>
+            <th>Purchase No.</th>
+            <th>Purchasing Store</th>
+            <th>Supplier</th>
+            <th>Invoice No.</th>
+            <th>Invoice Date</th>
+            <th class="text-end">Invoice Cost</th>
+            <th class="text-end">Quantity</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let purchase of pendingApprovals">
+            <td>{{ purchase.localPurchaseNo }}</td>
+            <td>{{ purchase.purchasingStoreName }}</td>
+            <td>{{ purchase.supplierName }}</td>
+            <td>{{ purchase.invoiceNo }}</td>
+            <td>{{ formatApiDate(purchase.invoiceDate) }}</td>
+            <td class="text-end">{{ formatAmount(purchase.invoiceCost) }}</td>
+            <td class="text-end">{{ purchase.totalQuantity }}</td>
+            <td class="text-end">
+              <button
+                type="button"
+                mat-stroked-button
+                color="primary"
+                (click)="openApproval(purchase)"
+              >
+                Review
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <form
+      *ngIf="approval"
+      #approvalNgForm="ngForm"
+      class="review-form"
+      autocomplete="off"
+      (ngSubmit)="submitApproval(approvalNgForm)"
+    >
+      <div class="panel-header">
+        <h6 class="panel-title">Review {{ approval.localPurchaseNo }}</h6>
+        <button
+          type="button"
+          mat-icon-button
+          matTooltip="Close"
+          aria-label="Close review"
+          (click)="closeApproval()"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <dl class="info-strip">
+        <div>
+          <dt>Purchasing Store</dt>
+          <dd>{{ approval.purchasingStoreName }}</dd>
+        </div>
+        <div>
+          <dt>Manufacturer</dt>
+          <dd>{{ approval.manufacturerName }}</dd>
+        </div>
+        <div>
+          <dt>Supplier</dt>
+          <dd>{{ approval.supplierName }}</dd>
+        </div>
+        <div>
+          <dt>Invoice</dt>
+          <dd>
+            {{ approval.invoiceNo }} ·
+            {{ formatApiDate(approval.invoiceDate) }}
+          </dd>
+        </div>
+        <div>
+          <dt>Invoice Cost</dt>
+          <dd>{{ formatAmount(approval.invoiceCost) }}</dd>
+        </div>
+        <div>
+          <dt>Per Item Cost</dt>
+          <dd>{{ formatAmount(approval.perItemCost) }}</dd>
+        </div>
+      </dl>
+      <div class="table-responsive">
+        <table class="table table-striped table-hover">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th class="text-end">Quantity</th>
+              <th>Batch</th>
+              <th>Expiry</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of approval.items">
+              <td>{{ item.itemName }}</td>
+              <td class="text-end">{{ item.quantity }}</td>
+              <td>{{ item.batchNo || "–" }}</td>
+              <td>{{ formatApiDate(item.expiryDate) || "–" }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <button
+        type="button"
+        mat-stroked-button
+        color="primary"
+        class="m-b-20"
+        (click)="downloadInvoice(approval)"
+      >
+        <mat-icon>description</mat-icon> View Invoice Copy
+      </button>
+      <div class="row">
+        <div class="col-xs-12 col-sm-6 col-md-4 col-lg-3">
+          <mat-form-field [style.width]="'100%'">
+            <mat-label>Action</mat-label>
+            <mat-select
+              name="approvalAction"
+              required
+              [(ngModel)]="approvalForm['action']"
+            >
+              <mat-option
+                *ngFor="let action of approvalActions"
+                [value]="action"
+              >
+                {{ action }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div
+          class="col-xs-12 col-sm-6 col-md-8 col-lg-6"
+          *ngIf="approvalForm['action'] === 'Reject'"
+        >
+          <mat-form-field [style.width]="'100%'">
+            <mat-label>Reason</mat-label>
+            <textarea
+              matInput
+              cdkTextareaAutosize
+              cdkAutosizeMinRows="1"
+              cdkAutosizeMaxRows="4"
+              name="approvalReason"
+              required
+              [(ngModel)]="approvalForm['reason']"
+            ></textarea>
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="review-actions">
+        <button
+          type="submit"
+          mat-raised-button
+          color="accent"
+          class="mat_green"
+          [disabled]="saving || approvalNgForm.invalid"
+        >
+          Submit Decision
+        </button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<ng-template
+  #fieldControl
+  let-field
+  let-row="row"
+  let-prefix="prefix"
+  let-col="col"
+>
+  <div
+    class="col-xs-12 col-sm-6 col-md-4 col-lg-3"
+    *ngIf="field.type === 'radio'; else formField"
+  >
+    <div class="radio-field">
+      <span class="field-label" [id]="prefix + field.key + '-label'"
+        >{{ field.label }} *</span
+      >
+      <mat-radio-group
+        required
+        [name]="prefix + field.key"
+        [attr.aria-labelledby]="prefix + field.key + '-label'"
+        [ngModel]="row[field.key]"
+        (ngModelChange)="setValue(field.key, $event)"
+      >
+        <mat-radio-button
+          *ngFor="let option of field.options"
+          color="primary"
+          [value]="option"
+        >
+          {{ option }}
+        </mat-radio-button>
+      </mat-radio-group>
+    </div>
+  </div>
+
+  <ng-template #formField>
+    <div
+      [ngClass]="
+        field.type === 'textarea' || field.type === 'file'
+          ? 'col-xs-12 col-sm-12 col-md-8 col-lg-6'
+          : col
+      "
+      [ngSwitch]="field.type"
+    >
+      <mat-form-field *ngSwitchCase="'select'" [style.width]="'100%'">
+        <mat-label>{{ field.label }}</mat-label>
+        <mat-select
+          [name]="prefix + field.key"
+          [required]="!!field.required"
+          [ngModel]="row[field.key]"
+          (ngModelChange)="changeSelection(row, field.key, $event)"
+        >
+          <mat-option *ngIf="!field.required" [value]="null">None</mat-option>
+          <mat-option
+            *ngFor="let option of optionsFor(field, row); trackBy: trackOption"
+            [value]="option.value"
+          >
+            {{ option.label }}
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field *ngSwitchCase="'date'" [style.width]="'100%'">
+        <mat-label>{{ field.label }}</mat-label>
+        <input
+          matInput
+          placeholder="dd/mm/yyyy"
+          [matDatepicker]="picker"
+          [name]="prefix + field.key"
+          [required]="!!field.required"
+          [min]="minDate(field.key)"
+          [max]="maxDate(field.key)"
+          [(ngModel)]="row[field.key]"
+          (keydown)="preventTyping($event)"
+        />
+        <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+        <mat-datepicker #picker></mat-datepicker>
+      </mat-form-field>
+
+      <mat-form-field *ngSwitchCase="'number'" [style.width]="'100%'">
+        <mat-label>{{ field.label }}</mat-label>
+        <input
+          matInput
+          type="number"
+          [name]="prefix + field.key"
+          [required]="!!field.required"
+          [min]="field.min ?? null"
+          [step]="
+            field.key === 'cost' || field.key === 'invoiceCost' ? 0.01 : 1
+          "
+          [(ngModel)]="row[field.key]"
+        />
+      </mat-form-field>
+
+      <mat-form-field *ngSwitchCase="'textarea'" [style.width]="'100%'">
+        <mat-label>{{ field.label }}</mat-label>
+        <textarea
+          matInput
+          cdkTextareaAutosize
+          cdkAutosizeMinRows="1"
+          cdkAutosizeMaxRows="4"
+          [name]="prefix + field.key"
+          [required]="!!field.required"
+          [(ngModel)]="row[field.key]"
+        ></textarea>
+      </mat-form-field>
+
+      <div *ngSwitchCase="'file'" class="file-field">
+        <span class="field-label">{{ field.label }} *</span>
+        <!-- Re-created on reset so the browser forgets the chosen file. -->
+        <div class="file-picker" *ngFor="let version of [fileInputVersion]">
+          <button type="button" mat-stroked-button (click)="fileInput.click()">
+            <mat-icon>upload_file</mat-icon> Choose file
+          </button>
+          <span class="file-name" [class.file-chosen]="!!row[field.key]">{{
+            row[field.key] || "No file chosen"
+          }}</span>
+          <input
+            #fileInput
+            type="file"
+            hidden
+            [accept]="field.accept"
+            (change)="selectFile(fileInput, field)"
+          />
+        </div>
+      </div>
+
+      <mat-form-field *ngSwitchDefault [style.width]="'100%'">
+        <mat-label>{{ field.label }}</mat-label>
+        <input
+          matInput
+          [name]="prefix + field.key"
+          [required]="!!field.required"
+          [(ngModel)]="row[field.key]"
+        />
+      </mat-form-field>
+    </div>
+  </ng-template>
+</ng-template>
